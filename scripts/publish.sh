@@ -21,6 +21,19 @@ for attempt in 1 2 3; do
   npm run build
   sha=$(git rev-parse HEAD)
 
+  # Το GITHUB_TOKEN δεν μπορεί να ανεβάσει αλλαγές σε workflows. Εδώ το commit μόνο εγκρίνεται,
+  # και μπαίνει στο main με git push από τον υπολογιστή.
+  if ! git diff --quiet "$base" HEAD -- .github/workflows; then
+    if [ "$sha" != "$GITHUB_SHA" ]; then
+      echo "::error::Αλλάζει workflow και το branch είναι πίσω από το main. Χρειάζεται rebase."
+      exit 1
+    fi
+    GH_TOKEN=$token gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$sha" \
+      -f state=success -f context=validated
+    echo "::notice::Πέρασε τον έλεγχο. Αλλάζει workflow, οπότε θέλει: git push origin HEAD:main"
+    exit 0
+  fi
+
   # Το ruleset του main δέχεται μόνο commits με status "validated". Το status θέλει commit που
   # υπάρχει ήδη στο GitHub, γι' αυτό ανεβαίνει πρώτα σε προσωρινό branch.
   git push --quiet --force "$remote" "HEAD:refs/heads/$temp"

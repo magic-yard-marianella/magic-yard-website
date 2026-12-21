@@ -1,11 +1,11 @@
-# Push σε claude/** -> έλεγχος -> merge στο main -> deploy. Αν κάτι αποτύχει, ειδοποίηση.
+# Push σε οποιοδήποτε branch -> έλεγχος -> merge στο main -> deploy. Αν κάτι αποτύχει, ειδοποίηση.
 # Το push που κάνει το GITHUB_TOKEN στο main δεν ξεκινά workflows, το workflow_dispatch όμως ναι.
 # Έτσι το deploy τρέχει πάντα από το main, όπως απαιτεί το environment github-pages.
 name: Publish
 
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: ['**', '!publish/**'] # publish/** είναι τα προσωρινά του scripts/publish.sh
   workflow_dispatch:
 
 permissions: {}
@@ -15,7 +15,7 @@ env:
 
 jobs:
   merge:
-    if: startsWith(github.ref, 'refs/heads/claude/')
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main' && !github.event.deleted
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
