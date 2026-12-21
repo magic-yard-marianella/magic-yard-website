@@ -5,7 +5,7 @@ import { availableDogs, adoptedDogs } from '../../data/dogs';
 ---
 
 <BaseLayout title="Σκύλοι">
-  <div class="container section dogs-page">
+  <div class="container section">
     <h1>Σκύλοι</h1>
     <div class="tabs" role="tablist" aria-label="Κατηγορίες σκύλων">
       <button
@@ -78,6 +78,22 @@ import { availableDogs, adoptedDogs } from '../../data/dogs';
     const panels = [...document.querySelectorAll('[data-panel]')];
     if (!tabs.length) return;
 
+    const storageKey = 'dogs-tab';
+
+    function readSavedTab() {
+      try {
+        return sessionStorage.getItem(storageKey);
+      } catch {
+        return null;
+      }
+    }
+
+    function saveTab(name) {
+      try {
+        sessionStorage.setItem(storageKey, name);
+      } catch {}
+    }
+
     function selectTab(name, updateHash) {
       const target = tabs.some((tab) => tab.dataset.tab === name)
         ? name
@@ -93,15 +109,25 @@ import { availableDogs, adoptedDogs } from '../../data/dogs';
         panel.hidden = panel.dataset.panel !== target;
       }
 
+      saveTab(target);
+
       if (updateHash) {
         const hash = target === 'available' ? '' : `#${target}`;
-        history.replaceState(null, '', hash || location.pathname);
+        history.replaceState(
+          null,
+          '',
+          location.pathname + location.search + hash,
+        );
       }
     }
 
-    function syncFromHash() {
+    function syncFromLocation() {
       const hash = location.hash.slice(1);
-      selectTab(hash === 'adopted' ? 'adopted' : 'available', false);
+      if (hash === 'adopted' || hash === 'available') {
+        selectTab(hash, false);
+        return;
+      }
+      selectTab(readSavedTab() === 'adopted' ? 'adopted' : 'available', false);
     }
 
     for (const tab of tabs) {
@@ -124,8 +150,8 @@ import { availableDogs, adoptedDogs } from '../../data/dogs';
       });
     }
 
-    window.addEventListener('hashchange', syncFromHash);
-    syncFromHash();
+    window.addEventListener('hashchange', syncFromLocation);
+    syncFromLocation();
   })();
 </script>
 
@@ -166,9 +192,6 @@ import { availableDogs, adoptedDogs } from '../../data/dogs';
   }
   .panel {
     padding-top: 28px;
-  }
-  .panel[hidden] {
-    display: none;
   }
   .panel-description {
     margin-bottom: 26px;
