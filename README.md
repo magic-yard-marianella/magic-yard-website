@@ -14,8 +14,10 @@ npm run build    # run the checks and build the site into dist/
 npm run format   # format the code
 ```
 
-`npm run photo -- <name> <file>` makes a smaller copy of a photo in
-`data/photos/`, without its location data.
+Original photos live in Google Drive under `Magic Yard/Dogs/`, one folder per
+dog. `npm run photo -- <name> <file> [more photos...]` makes smaller WebP copies
+in `data/photos/`, without their location data. It supports JPEG, PNG, HEIC,
+HEIF, WebP, GIF, TIFF, AVIF and BMP. For animated images it uses the first frame.
 
 ## Publishing
 

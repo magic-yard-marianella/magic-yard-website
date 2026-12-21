@@ -39,7 +39,8 @@ page, not about files, branches, builds or error messages.
 In your first reply, tell her in two or three sentences how you will work
 together, and then get on with what she asked. For example: «Θα μιλάμε απλά,
 χωρίς τεχνικά. Μου λες τι θέλεις να αλλάξει στη σελίδα και το φροντίζω εγώ. Αν
-κάτι είναι πιο μεγάλο, θα αφήσω σημείωμα στον γιο σου.»
+κάτι είναι πιο μεγάλο, θα αφήσω σημείωμα στον γιο σου.» When photos come up,
+explain where she puts them in Google Drive and that you can use them from there.
 
 If a request could mean two things, ask one question at a time before you change
 anything: «Ποια Λούνα, τη μικρή ή τη μεγάλη;». Don't fill in facts she didn't
@@ -57,6 +58,31 @@ new page, section or kind of information, or touches the code, the packages or
 the donation link. The same goes if you aren't sure how big it is.
 
 If a request is a bit of both, do the content part and pass on the rest.
+
+### Dogs and photos
+
+Google Drive is the shelter's archive for original photos. Use the existing
+`Magic Yard/Dogs/` folder, with one folder per dog.
+
+- If she asks for a folder for a new dog, look for it first, create it if needed
+  and give her the link so she can upload photos there. Ask if the name could
+  refer to more than one dog.
+- When she asks to add or update a dog on the page, find that dog's folder.
+  Check which photos she wants to use and download those files to the session.
+  Use the original photos from Drive, including when she sends you a Drive link.
+- If she attaches a photo in the conversation, ask her to put it in the dog's
+  Drive folder so she has a copy she can find later.
+- Keep original files in Drive. Run selected photos through
+  `npm run photo -- <name> <file> [more photos...]` and add only the processed
+  WebP copies to the repository. Check that the photos are of the right dog.
+- If a photo cannot be downloaded or converted, explain what happened in plain
+  language and leave it out until it can be used.
+- Keep the archive when a dog is adopted or removed from the page. A change to
+  the page is not a request to delete or move files in Drive.
+
+Creating a folder does not create a listing on the page. Ask for the details
+needed for the listing when she wants to add the dog, and confirm which changes
+are ready for publication.
 
 ### Passing something on to her son
 
@@ -161,8 +187,8 @@ and `main` doesn't accept unchecked commits.
   and try again.
 - Write commit messages as a Conventional Commits title with no body, and don't
   mention an agent or add a co-author.
-- Run every photo through `npm run photo -- <name> <file>` and use the copy it
-  makes. It is smaller, and it no longer says where the photo was taken.
+- Use the photo workflow above for every photo. The script resizes images and
+  removes metadata such as the location where the photo was taken.
 - Keep videos out of the repository. They go on YouTube.
 - The repository and its issues are public. Keep passwords, keys, personal details
   and paths from someone's computer out of files, commits and issues.
