@@ -1,5 +1,5 @@
-# Ειδοποίηση όταν ανοίγει issue από τον λογαριασμό του repo (π.χ. από συνεδρία του Claude).
-# Issues από ξένους δεν στέλνουν ειδοποίηση.
+# Sends a notification when the repository's own account opens an issue, for example
+# from a Claude session. Issues from strangers don't send one.
 name: Requests
 
 on:

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Τρέχει μόνο στο GitHub Actions. Ενώνει το branch με το main, ελέγχει το αποτέλεσμα
-# και μόνο αν περάσει το βάζει στο main.
+# Runs only in GitHub Actions. Merges the branch with main, checks the result and
+# pushes it to main only if the checks pass.
 set -euo pipefail
 
 token=$GH_TOKEN
-unset GH_TOKEN # να μην το βλέπουν τα πακέτα του npm
+unset GH_TOKEN # keep it away from npm packages
 
 remote=${PUBLISH_REMOTE:-"https://x-access-token:${token}@github.com/${GITHUB_REPOSITORY}.git"}
 temp="publish/${GITHUB_RUN_ID}"
@@ -21,35 +21,35 @@ for attempt in 1 2 3; do
   npm run build
   sha=$(git rev-parse HEAD)
 
-  # Το GITHUB_TOKEN δεν μπορεί να ανεβάσει αλλαγές σε workflows. Εδώ το commit μόνο εγκρίνεται,
-  # και μπαίνει στο main με git push από τον υπολογιστή.
+  # GITHUB_TOKEN can't push workflow changes. Approve the commit here, so that it can
+  # be pushed to main from a developer's machine.
   if ! git diff --quiet "$base" HEAD -- .github/workflows; then
     if [ "$sha" != "$GITHUB_SHA" ]; then
-      echo "::error::Αλλάζει workflow και το branch είναι πίσω από το main. Χρειάζεται rebase."
+      echo "::error::This changes a workflow and the branch is behind main. Rebase it."
       exit 1
     fi
     GH_TOKEN=$token gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$sha" \
       -f state=success -f context=validated
-    echo "::notice::Πέρασε τον έλεγχο. Αλλάζει workflow, οπότε θέλει: git push origin HEAD:main"
+    echo "::notice::The checks passed. This changes a workflow, so finish with: git push origin HEAD:main"
     exit 0
   fi
 
-  # Το ruleset του main δέχεται μόνο commits με status "validated". Το status θέλει commit που
-  # υπάρχει ήδη στο GitHub, γι' αυτό ανεβαίνει πρώτα σε προσωρινό branch.
+  # The ruleset for main accepts only commits with the "validated" status. GitHub must
+  # already have a commit before it can take a status, so push it to a temporary branch first.
   git push --quiet --force "$remote" "HEAD:refs/heads/$temp"
   GH_TOKEN=$token gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$sha" \
     -f state=success -f context=validated
 
   if git push "$remote" HEAD:refs/heads/main; then
-    # Σβήνει το branch, εκτός αν ανέβηκε κάτι νεότερο στο μεταξύ.
+    # Delete the branch, unless something newer was pushed to it in the meantime.
     git push --quiet --force-with-lease="$GITHUB_REF:$GITHUB_SHA" "$remote" ":$GITHUB_REF" ||
-      echo "Το $GITHUB_REF δεν σβήστηκε"
+      echo "$GITHUB_REF was not deleted"
     exit 0
   fi
 
-  # Αν το main προχώρησε στο μεταξύ, ξαναπροσπαθεί με το νέο. Αλλιώς το λάθος είναι άλλο.
+  # Try again only if main moved in the meantime. Otherwise something else is wrong.
   git fetch --quiet "$remote" main
   [ "$(git rev-parse FETCH_HEAD)" != "$base" ] || exit 1
-  echo "Το main άλλαξε, προσπάθεια $((attempt + 1))"
+  echo "main changed, starting attempt $((attempt + 1))"
 done
 exit 1

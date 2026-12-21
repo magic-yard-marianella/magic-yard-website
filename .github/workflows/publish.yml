@@ -1,11 +1,11 @@
-# Push σε οποιοδήποτε branch -> έλεγχος -> merge στο main -> deploy. Αν κάτι αποτύχει, ειδοποίηση.
-# Το push που κάνει το GITHUB_TOKEN στο main δεν ξεκινά workflows, το workflow_dispatch όμως ναι.
-# Έτσι το deploy τρέχει πάντα από το main, όπως απαιτεί το environment github-pages.
+# Push to any branch -> check -> merge into main -> deploy. A failure opens an issue.
+# A push made with GITHUB_TOKEN doesn't start workflows, but workflow_dispatch does.
+# The deploy therefore always runs from main, as the github-pages environment requires.
 name: Publish
 
 on:
   push:
-    branches: ['**', '!publish/**'] # publish/** είναι τα προσωρινά του scripts/publish.sh
+    branches: ['**', '!publish/**'] # scripts/publish.sh uses publish/** for temporary branches
   workflow_dispatch:
 
 permissions: {}
@@ -50,7 +50,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    # Χτίζει πάντα το τρέχον main, οπότε δεν πειράζει αν ένα deploy σε αναμονή αντικατασταθεί.
+    # Every deploy builds the current main, so a newer one can safely replace one that is waiting.
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -94,8 +94,8 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ -n "$NOTIFY_URL" ]; then
-            curl -fsS --retry 3 -d "Η αλλαγή δεν δημοσιεύτηκε: $RUN_URL" "$NOTIFY_URL" || echo "::warning::push notification failed"
+            curl -fsS --retry 3 -d "A change was not published: $RUN_URL" "$NOTIFY_URL" || echo "::warning::push notification failed"
           fi
           gh api "repos/$GITHUB_REPOSITORY/issues" \
-            -f title="Η αλλαγή δεν δημοσιεύτηκε ($BRANCH)" \
-            -f body="Δείτε τι απέτυχε: $RUN_URL"
+            -f title="A change was not published ($BRANCH)" \
+            -f body="See what failed: $RUN_URL"

@@ -1,12 +1,12 @@
-// npm run photo -- <id σκύλου> <φωτογραφία> [κι άλλες...]
-// Γράφει data/photos/<id>-<n>.webp και τυπώνει τις διαδρομές.
-// Το sharp δεν αντιγράφει EXIF, άρα χάνεται και η τοποθεσία της λήψης.
+// npm run photo -- <name> <photo> [more photos...]
+// Writes data/photos/<name>-<n>.webp and prints the paths.
+// sharp leaves out the EXIF data, which can include where the photo was taken.
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const [id, ...files] = process.argv.slice(2);
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id ?? '') || !files.length) {
-  console.error('Χρήση: npm run photo -- <id σκύλου> <φωτογραφία> [κι άλλες...]');
+  console.error('Usage: npm run photo -- <name> <photo> [more photos...]');
   process.exit(1);
 }
 
@@ -22,11 +22,18 @@ for (const file of files) {
   try {
     out = await sharp(file)
       .rotate()
-      .resize({ width: 1600, height: 2000, fit: 'inside', withoutEnlargement: true })
+      .resize({
+        width: 1600,
+        height: 2000,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
       .webp({ quality: 78 })
       .toBuffer();
   } catch (e) {
-    console.error(`${file}: δεν διαβάζεται (${e.message}). Αν είναι HEIC από iPhone, χρειάζεται ως JPG.`);
+    console.error(
+      `${file}: can't be read (${e.message}). If it is a HEIC photo from an iPhone, a JPG is needed.`,
+    );
     process.exit(1);
   }
   const name = `${id}-${++n}.webp`;
