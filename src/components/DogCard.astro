@@ -1,10 +1,5 @@
 ---
-import {
-  STATUS_LABELS,
-  formatDogSummary,
-  resolveDogPhoto,
-  type Dog,
-} from '../data/dogs';
+import { formatDogSummary, resolveDogPhoto, type Dog } from '../data/dogs';
 import { sitePath } from '../data/site';
 
 interface Props {
@@ -26,11 +21,8 @@ const summary = formatDogSummary(dog);
     decoding="async"
   />
   <div class="details">
-    <div>
-      <h3>{dog.name}</h3>
-      <p>{summary}</p>
-    </div>
-    {dog.status !== 'available' && <span>{STATUS_LABELS[dog.status]}</span>}
+    <h3>{dog.name}</h3>
+    <p>{summary}</p>
   </div>
 </a>
 <style>
@@ -55,25 +47,9 @@ const summary = formatDogSummary(dog);
     border-color: var(--border);
   }
   .details {
-    display: flex;
-    justify-content: space-between;
-    align-items: start;
-    gap: 8px;
     padding-block: 13px;
   }
   .details p {
     font-size: 0.85rem;
-  }
-  .details span {
-    font-size: 0.7rem;
-    color: var(--muted);
-    border: 1px solid var(--line);
-    padding: 3px 6px;
-    white-space: nowrap;
-  }
-  @media (max-width: 899px) {
-    .details {
-      flex-direction: column;
-    }
   }
 </style>
