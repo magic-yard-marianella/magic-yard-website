@@ -1,16 +1,58 @@
 // Manage data/dogs.jsonl through a validated CLI/API instead of hand-editing JSONL.
 // Usage: npm run dog -- <list|get|add|edit|remove|validate> [options]
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import {
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  DOG_STATUSES,
   extractYouTubeId,
   formatDogsJsonl,
   parseDogRecord,
   parseDogsJsonl,
   slugifyDogId,
 } from '../src/data/dog-schema.ts';
+
+const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data', import.meta.url));
+const VALID_STATUSES = new Set(DOG_STATUSES);
+
+const UNSETTABLE_FIELDS = new Set([
+  'age',
+  'size',
+  'breed',
+  'description',
+  'temperament',
+  'health',
+  'videos',
+  'contact',
+  'contact.note',
+  'contact.phone',
+  'contact.email',
+  'adoptionUpdate',
+  'adoptionUpdate.text',
+  'adoptionUpdate.photos',
+  'adoptionUpdate.videos',
+]);
+
+function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function getDataDir(dataDir) {
+  return resolve(dataDir ?? process.env.DOGS_DATA_DIR ?? DEFAULT_DATA_DIR);
+}
+
+function getJsonlPath(dataDir) {
+  return join(getDataDir(dataDir), 'dogs.jsonl');
+}
 
 function validateDogPhotos(dogs, dataDir) {
   const missing = [];
@@ -27,26 +69,6 @@ function validateDogPhotos(dogs, dataDir) {
   }
 }
 
-const UNSETTABLE_FIELDS = new Set([
-  'age',
-  'size',
-  'breed',
-  'description',
-  'temperament',
-  'health',
-  'videos',
-  'contact',
-  'adoptionUpdate',
-]);
-
-function getDataDir(dataDir) {
-  return resolve(dataDir ?? process.env.DOGS_DATA_DIR ?? 'data');
-}
-
-function getJsonlPath(dataDir) {
-  return join(getDataDir(dataDir), 'dogs.jsonl');
-}
-
 export async function readDogs(dataDir) {
   const filePath = getJsonlPath(dataDir);
   if (!existsSync(filePath)) return [];
@@ -60,12 +82,22 @@ async function writeDogs(dogs, dataDir) {
   validateDogPhotos(dogs, dir);
 
   const filePath = getJsonlPath(dir);
-  const tempPath = `${filePath}.${process.pid}.tmp`;
-  await writeFile(tempPath, formatDogsJsonl(dogs), 'utf8');
-  await rename(tempPath, filePath);
+  const tempPath = `${filePath}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(tempPath, formatDogsJsonl(dogs), 'utf8');
+    await rename(tempPath, filePath);
+  } catch (error) {
+    await unlink(tempPath).catch(() => {});
+    throw error;
+  }
 }
 
 export async function listDogs(filter = {}, dataDir) {
+  if (filter.status !== undefined && !VALID_STATUSES.has(filter.status)) {
+    throw new Error(
+      `Invalid status "${filter.status}" (expected: ${DOG_STATUSES.join(', ')}).`,
+    );
+  }
   const dogs = await readDogs(dataDir);
   if (!filter.status) return dogs;
   return dogs.filter((dog) => dog.status === filter.status);
@@ -86,20 +118,47 @@ function uniqueId(base, existingIds) {
 }
 
 function normalizeVideos(videos) {
-  if (!videos) return undefined;
-  return videos.map(extractYouTubeId);
+  if (!Array.isArray(videos)) {
+    throw new Error('videos must be an array of YouTube IDs or URLs.');
+  }
+  return [...new Set(videos.map(extractYouTubeId))];
+}
+
+function normalizePhotos(photos) {
+  if (!Array.isArray(photos)) {
+    throw new Error('photos must be an array of photo paths.');
+  }
+  return [...new Set(photos)];
 }
 
 export async function addDog(input, dataDir) {
+  if (!isPlainObject(input)) {
+    throw new Error('Dog input must be a JSON object.');
+  }
   const dogs = await readDogs(dataDir);
   const existingIds = new Set(dogs.map((dog) => dog.id));
 
-  const record = { ...input };
+  const record = structuredClone(input);
   if (!record.id && typeof record.name === 'string' && record.name.trim()) {
     record.id = uniqueId(slugifyDogId(record.name), existingIds);
   }
-  if (Array.isArray(record.videos)) {
+  if (record.photos !== undefined) {
+    record.photos = normalizePhotos(record.photos);
+  }
+  if (record.videos !== undefined) {
     record.videos = normalizeVideos(record.videos);
+  }
+  if (isPlainObject(record.adoptionUpdate)) {
+    if (record.adoptionUpdate.photos !== undefined) {
+      record.adoptionUpdate.photos = normalizePhotos(
+        record.adoptionUpdate.photos,
+      );
+    }
+    if (record.adoptionUpdate.videos !== undefined) {
+      record.adoptionUpdate.videos = normalizeVideos(
+        record.adoptionUpdate.videos,
+      );
+    }
   }
 
   const dog = parseDogRecord(record, 'add');
@@ -112,7 +171,37 @@ export async function addDog(input, dataDir) {
   return dog;
 }
 
+function applyUnset(updated, field) {
+  if (!UNSETTABLE_FIELDS.has(field)) {
+    throw new Error(`Cannot unset field "${field}".`);
+  }
+  if (field === 'videos') {
+    updated.videos = [];
+  } else if (field.startsWith('contact.')) {
+    const key = field.slice('contact.'.length);
+    if (updated.contact) delete updated.contact[key];
+  } else if (field.startsWith('adoptionUpdate.')) {
+    const key = field.slice('adoptionUpdate.'.length);
+    if (updated.adoptionUpdate) {
+      if (key === 'photos' || key === 'videos') {
+        updated.adoptionUpdate[key] = [];
+      } else {
+        delete updated.adoptionUpdate[key];
+      }
+    }
+  } else {
+    delete updated[field];
+  }
+}
+
 export async function editDog(id, patch, options = {}, dataDir) {
+  if (!isPlainObject(patch)) {
+    throw new Error('Edit patch must be a JSON object.');
+  }
+  if ('id' in patch && patch.id !== id) {
+    throw new Error('Cannot change a dog id with edit.');
+  }
+
   const dogs = await readDogs(dataDir);
   const index = dogs.findIndex((dog) => dog.id === id);
   if (index === -1) throw new Error(`Dog not found: "${id}"`);
@@ -120,62 +209,85 @@ export async function editDog(id, patch, options = {}, dataDir) {
   const current = structuredClone(dogs[index]);
   const updated = { ...current, ...patch, id: current.id };
 
-  if (patch.contact !== undefined) {
-    updated.contact = {
-      ...(current.contact ?? {}),
-      ...patch.contact,
-    };
+  if (patch.photos !== undefined) {
+    updated.photos = normalizePhotos(patch.photos);
+  }
+  if (patch.videos !== undefined) {
+    updated.videos = normalizeVideos(patch.videos);
   }
 
-  if (patch.adoptionUpdate !== undefined) {
-    updated.adoptionUpdate = {
-      ...(current.adoptionUpdate ?? { photos: [] }),
-      ...patch.adoptionUpdate,
-    };
+  if ('contact' in patch) {
+    if (patch.contact === null) {
+      delete updated.contact;
+    } else if (isPlainObject(patch.contact)) {
+      updated.contact = { ...(current.contact ?? {}), ...patch.contact };
+    }
+  }
+
+  if ('adoptionUpdate' in patch) {
+    if (patch.adoptionUpdate === null) {
+      delete updated.adoptionUpdate;
+    } else if (isPlainObject(patch.adoptionUpdate)) {
+      const merged = {
+        ...(current.adoptionUpdate ?? { photos: [], videos: [] }),
+        ...patch.adoptionUpdate,
+      };
+      if (merged.photos !== undefined) {
+        merged.photos = normalizePhotos(merged.photos);
+      }
+      if (merged.videos !== undefined) {
+        merged.videos = normalizeVideos(merged.videos);
+      }
+      updated.adoptionUpdate = merged;
+    }
   }
 
   if (options.addPhotos?.length) {
-    updated.photos = [...new Set([...updated.photos, ...options.addPhotos])];
+    updated.photos = normalizePhotos([...updated.photos, ...options.addPhotos]);
   }
   if (options.removePhotos?.length) {
     const drop = new Set(options.removePhotos);
     updated.photos = updated.photos.filter((p) => !drop.has(p));
   }
 
-  if (Array.isArray(updated.videos)) {
-    updated.videos = normalizeVideos(updated.videos);
-  }
   if (options.addVideos?.length) {
-    const added = normalizeVideos(options.addVideos);
-    updated.videos = [...new Set([...updated.videos, ...added])];
+    updated.videos = normalizeVideos([...updated.videos, ...options.addVideos]);
   }
   if (options.removeVideos?.length) {
     const drop = new Set(normalizeVideos(options.removeVideos));
     updated.videos = updated.videos.filter((v) => !drop.has(v));
   }
 
-  if (options.addUpdatePhotos?.length || options.removeUpdatePhotos?.length) {
-    const prev = updated.adoptionUpdate ?? { photos: [] };
+  if (
+    options.addUpdatePhotos?.length ||
+    options.removeUpdatePhotos?.length ||
+    options.addUpdateVideos?.length ||
+    options.removeUpdateVideos?.length
+  ) {
+    const prev = updated.adoptionUpdate ?? { photos: [], videos: [] };
     let photos = [...(prev.photos ?? [])];
+    let videos = [...(prev.videos ?? [])];
+
     if (options.addUpdatePhotos?.length) {
-      photos = [...new Set([...photos, ...options.addUpdatePhotos])];
+      photos = normalizePhotos([...photos, ...options.addUpdatePhotos]);
     }
     if (options.removeUpdatePhotos?.length) {
       const drop = new Set(options.removeUpdatePhotos);
       photos = photos.filter((p) => !drop.has(p));
     }
-    updated.adoptionUpdate = { ...prev, photos };
+    if (options.addUpdateVideos?.length) {
+      videos = normalizeVideos([...videos, ...options.addUpdateVideos]);
+    }
+    if (options.removeUpdateVideos?.length) {
+      const drop = new Set(normalizeVideos(options.removeUpdateVideos));
+      videos = videos.filter((v) => !drop.has(v));
+    }
+
+    updated.adoptionUpdate = { ...prev, photos, videos };
   }
 
   for (const field of options.unset ?? []) {
-    if (!UNSETTABLE_FIELDS.has(field)) {
-      throw new Error(`Cannot unset field "${field}".`);
-    }
-    if (field === 'videos') {
-      updated[field] = [];
-    } else {
-      delete updated[field];
-    }
+    applyUnset(updated, field);
   }
 
   if (
@@ -191,7 +303,9 @@ export async function editDog(id, patch, options = {}, dataDir) {
     updated.adoptionUpdate &&
     !updated.adoptionUpdate.text &&
     (!updated.adoptionUpdate.photos ||
-      updated.adoptionUpdate.photos.length === 0)
+      updated.adoptionUpdate.photos.length === 0) &&
+    (!updated.adoptionUpdate.videos ||
+      updated.adoptionUpdate.videos.length === 0)
   ) {
     delete updated.adoptionUpdate;
   }
@@ -220,12 +334,27 @@ export async function validateDogs(dataDir) {
 
   const photosDir = join(dir, 'photos');
   if (existsSync(photosDir)) {
-    const badFiles = (await readdir(photosDir)).filter(
-      (name) => !name.endsWith('.webp'),
-    );
+    const files = await readdir(photosDir);
+    const badFiles = files.filter((name) => !name.endsWith('.webp'));
     if (badFiles.length > 0) {
       throw new Error(
         `data/photos/ must contain only processed .webp files (found: ${badFiles.join(', ')})`,
+      );
+    }
+
+    const referenced = new Set();
+    for (const dog of dogs) {
+      for (const relPath of [
+        ...dog.photos,
+        ...(dog.adoptionUpdate?.photos ?? []),
+      ]) {
+        referenced.add(basename(relPath));
+      }
+    }
+    const unused = files.filter((name) => !referenced.has(name));
+    if (unused.length > 0) {
+      throw new Error(
+        `Unused photo files in data/photos/ (delete them or add them to a dog): ${unused.join(', ')}`,
       );
     }
   }
@@ -240,8 +369,8 @@ function usage() {
     'Commands:',
     '  list [--status available|pending|adopted]',
     '  get <id>',
-    '  add [--id <slug>] --name <name> --sex male|female --status available|pending|adopted [fields...] [--json <json> | --stdin]',
-    '  edit <id> [fields...] [--add-photo <path>] [--remove-photo <path>] [--add-video <id|url>] [--remove-video <id|url>] [--add-update-photo <path>] [--remove-update-photo <path>] [--unset <field>] [--json <json> | --stdin]',
+    '  add [--id <slug>] --name <name> --sex male|female --status available|pending|adopted --photo <path> [fields...] [--json <json> | --stdin]',
+    '  edit <id> [fields...] [--add-photo <path>] [--remove-photo <path>] [--add-video <id|url>] [--remove-video <id|url>] [--add-update-photo <path>] [--remove-update-photo <path>] [--add-update-video <id|url>] [--remove-update-video <id|url>] [--unset <field>] [--json <json> | --stdin]',
     '  remove <id>',
     '  validate',
     '',
@@ -249,7 +378,10 @@ function usage() {
     '  --age <text> --size small|medium|large --breed <text> --description <text>',
     '  --temperament <text> --health <text> --photo <path> --video <id|url>',
     '  --contact-note <text> --contact-phone <phone> --contact-email <email>',
-    '  --update-text <text> --update-photo <path>',
+    '  --update-text <text> --update-photo <path> --update-video <id|url>',
+    '',
+    'Unsettable fields (with edit --unset):',
+    `  ${[...UNSETTABLE_FIELDS].join(', ')}`,
   ].join('\n');
 }
 
@@ -271,12 +403,15 @@ async function parseFlags(args) {
     photo: [],
     video: [],
     updatePhoto: [],
+    updateVideo: [],
     addPhoto: [],
     removePhoto: [],
     addVideo: [],
     removeVideo: [],
     addUpdatePhoto: [],
     removeUpdatePhoto: [],
+    addUpdateVideo: [],
+    removeUpdateVideo: [],
     unset: [],
   };
   let jsonInput = null;
@@ -303,12 +438,15 @@ async function parseFlags(args) {
     photo: 'photo',
     video: 'video',
     'update-photo': 'updatePhoto',
+    'update-video': 'updateVideo',
     'add-photo': 'addPhoto',
     'remove-photo': 'removePhoto',
     'add-video': 'addVideo',
     'remove-video': 'removeVideo',
     'add-update-photo': 'addUpdatePhoto',
     'remove-update-photo': 'removeUpdatePhoto',
+    'add-update-video': 'addUpdateVideo',
+    'remove-update-video': 'removeUpdateVideo',
     unset: 'unset',
   };
 
@@ -317,15 +455,23 @@ async function parseFlags(args) {
     if (!arg.startsWith('--')) {
       throw new Error(`Unexpected argument: "${arg}"`);
     }
-    const key = arg.slice(2);
+
+    const eqIndex = arg.indexOf('=');
+    const key = eqIndex === -1 ? arg.slice(2) : arg.slice(2, eqIndex);
     if (key === 'stdin') {
+      if (eqIndex !== -1) throw new Error('--stdin does not take a value.');
       useStdin = true;
       continue;
     }
 
-    const value = args[++i];
-    if (value === undefined) {
-      throw new Error(`Missing value for --${key}`);
+    let value;
+    if (eqIndex !== -1) {
+      value = arg.slice(eqIndex + 1);
+    } else {
+      value = args[++i];
+      if (value === undefined || value.startsWith('--')) {
+        throw new Error(`Missing value for --${key}`);
+      }
     }
 
     if (key === 'json') {
@@ -339,6 +485,10 @@ async function parseFlags(args) {
     }
   }
 
+  if (useStdin && jsonInput !== null) {
+    throw new Error('Use either --stdin or --json, not both.');
+  }
+
   let base = {};
   if (useStdin) {
     const text = (await readStdin()).trim();
@@ -346,6 +496,10 @@ async function parseFlags(args) {
     base = JSON.parse(text);
   } else if (jsonInput !== null) {
     base = JSON.parse(jsonInput);
+  }
+
+  if (!isPlainObject(base)) {
+    throw new Error('JSON input must be an object.');
   }
 
   const patch = { ...base };
@@ -367,6 +521,12 @@ async function parseFlags(args) {
       photos: lists.updatePhoto,
     };
   }
+  if (lists.updateVideo.length) {
+    patch.adoptionUpdate = {
+      ...(patch.adoptionUpdate ?? {}),
+      videos: lists.updateVideo,
+    };
+  }
 
   return {
     patch,
@@ -377,6 +537,8 @@ async function parseFlags(args) {
       removeVideos: lists.removeVideo,
       addUpdatePhotos: lists.addUpdatePhoto,
       removeUpdatePhotos: lists.removeUpdatePhoto,
+      addUpdateVideos: lists.addUpdateVideo,
+      removeUpdateVideos: lists.removeUpdateVideo,
       unset: lists.unset,
     },
   };
@@ -415,7 +577,7 @@ async function main() {
     const { patch, options } = await parseFlags(rest);
     if (Object.values(options).some((v) => v.length > 0)) {
       throw new Error(
-        'add does not accept --add-*, --remove-*, or --unset flags (use --photo, --video, --update-photo).',
+        'add does not accept --add-*, --remove-*, or --unset flags (use --photo, --video, --update-photo, --update-video).',
       );
     }
     const dog = await addDog(patch);
@@ -425,7 +587,7 @@ async function main() {
 
   if (command === 'edit') {
     const [id, ...flagArgs] = rest;
-    if (!id || id.startsWith('--')) {
+    if (!id || id.startsWith('-')) {
       throw new Error('Usage: npm run dog -- edit <id> [options]');
     }
     const { patch, options } = await parseFlags(flagArgs);

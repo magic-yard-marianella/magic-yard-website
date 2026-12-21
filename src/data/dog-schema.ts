@@ -31,22 +31,33 @@ const photoPathSchema = z
   .string()
   .regex(
     PHOTO_PATH_PATTERN,
-    'Photo path must look like ./photos/<name>-<n>.webp (run npm run photo first).',
+    'Photo path must look like ./photos/<id>-<n>.webp (run npm run photo first).',
   );
 
 const youtubeIdSchema = z
   .string()
   .regex(YOUTUBE_ID_PATTERN, 'Video must be an 11-character YouTube video ID.');
 
+function uniqueList(items: string[]): boolean {
+  return new Set(items).size === items.length;
+}
+
 export const adoptionUpdateSchema = z.strictObject({
   text: nonEmptyText.optional(),
-  photos: z.array(photoPathSchema).default([]),
+  photos: z
+    .array(photoPathSchema)
+    .refine(uniqueList, 'Duplicate photo paths are not allowed.')
+    .default([]),
+  videos: z
+    .array(youtubeIdSchema)
+    .refine(uniqueList, 'Duplicate video IDs are not allowed.')
+    .default([]),
 });
 
 export const contactSchema = z.strictObject({
   note: nonEmptyText.optional(),
   phone: nonEmptyText.optional(),
-  email: z.email().optional(),
+  email: z.string().trim().pipe(z.email()).optional(),
 });
 
 export const dogSchema = z.strictObject({
@@ -61,14 +72,18 @@ export const dogSchema = z.strictObject({
   status: z.enum(DOG_STATUSES),
   photos: z
     .array(photoPathSchema)
-    .min(1, 'A dog must have at least one photo.'),
+    .min(1, 'A dog must have at least one photo.')
+    .refine(uniqueList, 'Duplicate photo paths are not allowed.'),
   age: nonEmptyText.optional(),
   size: z.enum(DOG_SIZES).optional(),
   breed: nonEmptyText.optional(),
   description: nonEmptyText.optional(),
   temperament: nonEmptyText.optional(),
   health: nonEmptyText.optional(),
-  videos: z.array(youtubeIdSchema).default([]),
+  videos: z
+    .array(youtubeIdSchema)
+    .refine(uniqueList, 'Duplicate video IDs are not allowed.')
+    .default([]),
   contact: contactSchema.optional(),
   adoptionUpdate: adoptionUpdateSchema.optional(),
 });
@@ -82,29 +97,34 @@ export function extractYouTubeId(input: string): string {
   const value = input.trim();
   if (YOUTUBE_ID_PATTERN.test(value)) return value;
 
+  const withScheme = /^https?:\/\//i.test(value) ? value : `https://${value}`;
   let url: URL;
   try {
-    url = new URL(value);
+    url = new URL(withScheme);
   } catch {
     throw new Error(`Invalid YouTube video ID or URL: "${input}"`);
   }
 
-  const host = url.hostname.replace(/^www\./, '');
+  const host = url.hostname.replace(/^www\./, '').toLowerCase();
+  const parts = url.pathname.split('/').filter(Boolean);
   let id: string | null = null;
+
   if (host === 'youtu.be') {
-    id = url.pathname.split('/').filter(Boolean)[0] ?? null;
-  } else if (host === 'youtube.com' || host === 'm.youtube.com') {
-    if (url.pathname === '/watch') {
+    id = parts[0] ?? null;
+  } else if (
+    host === 'youtube.com' ||
+    host === 'm.youtube.com' ||
+    host === 'music.youtube.com' ||
+    host === 'youtube-nocookie.com'
+  ) {
+    if (parts[0] === 'watch') {
       id = url.searchParams.get('v');
-    } else {
-      const parts = url.pathname.split('/').filter(Boolean);
-      if (
-        parts[0] === 'shorts' ||
-        parts[0] === 'embed' ||
-        parts[0] === 'live'
-      ) {
-        id = parts[1] ?? null;
-      }
+    } else if (
+      parts[0] === 'shorts' ||
+      parts[0] === 'embed' ||
+      parts[0] === 'live'
+    ) {
+      id = parts[1] ?? null;
     }
   }
 
@@ -152,11 +172,12 @@ export function slugifyDogId(name: string): string {
     .replace(/./g, (ch) => GREEK_MAP[ch] ?? ch);
 
   const slug = normalized.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-
   return slug || 'dog';
 }
 
-function formatZodIssues(issues: z.core.$ZodIssue[]): string {
+function formatZodIssues(
+  issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>,
+): string {
   return issues
     .map((issue) => {
       const path = issue.path.length ? `${issue.path.join('.')}: ` : '';
@@ -176,7 +197,7 @@ export function parseDogRecord(raw: unknown, label = 'dog'): Dog {
 export function parseDogsJsonl(text: string): Dog[] {
   const dogs: Dog[] = [];
   const seenIds = new Set<string>();
-  const lines = text.split(/\r?\n/);
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index].trim();
@@ -238,6 +259,9 @@ export function serializeDog(dog: Dog): string {
     }
     if (dog.adoptionUpdate.photos.length > 0) {
       update.photos = dog.adoptionUpdate.photos;
+    }
+    if (dog.adoptionUpdate.videos.length > 0) {
+      update.videos = dog.adoptionUpdate.videos;
     }
     if (Object.keys(update).length > 0) {
       out.adoptionUpdate = update;

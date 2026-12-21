@@ -2,22 +2,18 @@
 // Writes data/photos/<id>-<n>.webp and prints the paths.
 // sharp leaves out the EXIF data, which can include where the photo was taken.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import bmp from 'bmp-js';
 import decodeHeic from 'heic-decode';
 import sharp from 'sharp';
 
+const photosDir = fileURLToPath(new URL('../data/photos', import.meta.url));
 const [id, ...files] = process.argv.slice(2);
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id ?? '') || !files.length) {
   console.error('Usage: npm run photo -- <id> <photo> [more photos...]');
   process.exit(1);
 }
-
-await mkdir('data/photos', { recursive: true });
-const taken = (await readdir('data/photos'))
-  .map((f) => f.match(new RegExp(`^${id}-(\\d+)\\.webp$`)))
-  .filter(Boolean)
-  .map((m) => Number(m[1]));
-let n = Math.max(0, ...taken);
 
 async function openPhoto(file) {
   const buffer = await readFile(file);
@@ -50,11 +46,12 @@ async function openPhoto(file) {
   return image;
 }
 
+// Process all inputs before writing so a failing file leaves no partial batch on disk.
+const outputs = [];
 for (const file of files) {
-  let out;
   try {
     const image = await openPhoto(file);
-    out = await image
+    const out = await image
       .rotate()
       .resize({
         width: 1600,
@@ -64,11 +61,22 @@ for (const file of files) {
       })
       .webp({ quality: 78 })
       .toBuffer();
+    outputs.push(out);
   } catch (e) {
     console.error(`${file}: can't be read (${e.message}).`);
     process.exit(1);
   }
+}
+
+await mkdir(photosDir, { recursive: true });
+const taken = (await readdir(photosDir))
+  .map((f) => f.match(new RegExp(`^${id}-(\\d+)\\.webp$`)))
+  .filter(Boolean)
+  .map((m) => Number(m[1]));
+let n = Math.max(0, ...taken);
+
+for (const out of outputs) {
   const name = `${id}-${++n}.webp`;
-  await writeFile(`data/photos/${name}`, out);
+  await writeFile(join(photosDir, name), out);
   console.log(`./photos/${name}`);
 }

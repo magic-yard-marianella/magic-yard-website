@@ -29,7 +29,12 @@ export const dogs: readonly Dog[] = (() => {
   return parsed;
 })();
 
-export const availableDogs = dogs.filter((dog) => dog.status !== 'adopted');
+// Keep available dogs ahead of pending ones so pending listings don't crowd the home preview.
+export const availableDogs = dogs
+  .filter((dog) => dog.status !== 'adopted')
+  .sort(
+    (a, b) => Number(a.status === 'pending') - Number(b.status === 'pending'),
+  );
 export const adoptedDogs = dogs.filter((dog) => dog.status === 'adopted');
 
 export function resolveDogPhoto(relPath: string): ImageMetadata {
