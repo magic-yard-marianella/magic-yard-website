@@ -1,48 +1,33 @@
 # magic-yard-website
 
-Στατική σελίδα σε Astro, στο GitHub Pages.
+The website of a dog shelter, built with [Astro](https://astro.build) and
+published at https://magic-yard-marianella.github.io/magic-yard-website/.
 
-## Τοπικά
+## Development
 
-Χρειάζεται Node 22.23.4 ή νεότερο.
+Use Node.js 22.23.4 or later.
 
 ```bash
-npm install
-npm run dev
-npm run build
+npm ci           # install the packages
+npm run dev      # local server at localhost:4321
+npm run build    # run the checks and build the site into dist/
+npm run format   # format the code
 ```
 
-## Δημοσίευση
+`npm run photo -- <name> <file>` makes a smaller copy of a photo in
+`data/photos/`, without its location data.
 
-Push σε οποιοδήποτε branch → έλεγχος μαζί με το τρέχον `main` → merge → deploy → σβήσιμο του branch.
-Αν κάτι αποτύχει, το `main` δεν αλλάζει και ανοίγει issue. Στο `main` μπαίνουν μόνο commits που
-πέρασαν τον έλεγχο.
+## Publishing
 
-Αν αλλάζει κάτι στο `.github/workflows/`, το GitHub δεν αφήνει τη ροή να το ενώσει μόνη της. Μόλις
-περάσει ο έλεγχος του branch, τρέξτε `git push origin HEAD:main` και σβήστε το branch.
+Push a branch to publish it. GitHub merges it with `main`, runs the build and,
+if that passes, publishes the result and deletes the branch. If it fails, `main`
+stays as it was and an issue is opened.
 
-## Πρώτο στήσιμο
+GitHub doesn't let the workflow merge changes to `.github/workflows/`. Once the
+branch has passed its checks, run `git push origin HEAD:main` and delete it.
 
-Όλα από τον λογαριασμό της φιλοζωικής.
+The rules for `main` are in [ruleset-main.json](.github/ruleset-main.json), and
+the instructions for Claude are in [CLAUDE.md](CLAUDE.md).
 
-1. Ορίστε την ταυτότητα **μόνο για αυτό το repo**, πριν το πρώτο commit, και ελέγξτε τη με
-   `git log --format='%an <%ae>'` πριν το πρώτο push:
-
-   ```bash
-   git init -b main
-   git config user.name "<όνομα>"
-   git config user.email "<email του λογαριασμού ή το noreply του>"
-   ```
-
-2. Public repo στο GitHub. **Settings → Pages → Source: GitHub Actions**, πριν το πρώτο push.
-3. Secret `NOTIFY_URL` (**Settings → Secrets and variables → Actions**): μια διεύθυνση που δέχεται
-   απλό κείμενο με POST, π.χ. ένα δύσκολο στο μάντεμα topic στο ntfy.sh. Χωρίς αυτό, η ειδοποίηση
-   είναι μόνο το issue.
-4. Στον λογαριασμό της φιλοζωικής, **Settings → Notifications**: κλείστε τα email του Actions, αλλιώς
-   τα αγγλικά μηνύματα αποτυχίας πάνε στην υπεύθυνη.
-5. Πρώτο push στο `main`. Μετά, **Settings → Rules → Rulesets → Import a ruleset** με το
-   `.github/ruleset-main.json`.
-6. Cloud συνεδρία από τον λογαριασμό της, με το Claude GitHub App μόνο σε αυτό το repo. Δοκιμάστε από
-   το κινητό της **με φωτογραφία** πριν την παραδώσετε. Τα συνημμένα σώζονται ως αρχεία στο
-   περιβάλλον της συνεδρίας, αλλά δεν τεκμηριώνεται αν το κινητό στέλνει το πρωτότυπο ή μικρότερο
-   αντίγραφο.
+If the repository has a `NOTIFY_URL` secret, failures and new issues are also
+sent there as plain text, for example to an [ntfy](https://ntfy.sh) topic.
