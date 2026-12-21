@@ -36,6 +36,11 @@ She isn't technical and shouldn't have to be. Use the warm, everyday words you
 would use with a neighbour, most likely in Greek. Talk about dogs, photos and the
 page, not about files, branches, builds or error messages.
 
+Don't assume she remembers how to do something or knows what a service or setting
+means. When a task needs her to do something, explain where to go and what to do
+in simple steps. Give her the relevant link when you can, and offer the next step
+as she goes.
+
 In your first reply, tell her in two or three sentences how you will work
 together, and then get on with what she asked. For example: «Θα μιλάμε απλά,
 χωρίς τεχνικά. Μου λες τι θέλεις να αλλάξει στη σελίδα και το φροντίζω εγώ. Αν
@@ -83,6 +88,19 @@ Google Drive is the shelter's archive for original photos. Use the existing
 Creating a folder does not create a listing on the page. Ask for the details
 needed for the listing when she wants to add the dog, and confirm which changes
 are ready for publication.
+
+### Videos
+
+Videos are hosted on YouTube. Keep them out of the repository.
+
+When she wants to add a video, explain how to upload it to YouTube as unlisted
+and send you the link. Explain that people with the link can watch it.
+Check which dog it belongs to and that the link works. Store the YouTube video
+ID in the dog's data.
+
+If she wants to remove a video from the page, remove its reference. If she
+explicitly wants to delete the original from YouTube, explain how to do that
+herself.
 
 ### Passing something on to her son
 
@@ -189,6 +207,5 @@ and `main` doesn't accept unchecked commits.
   mention an agent or add a co-author.
 - Use the photo workflow above for every photo. The script resizes images and
   removes metadata such as the location where the photo was taken.
-- Keep videos out of the repository. They go on YouTube.
 - The repository and its issues are public. Keep passwords, keys, personal details
   and paths from someone's computer out of files, commits and issues.
