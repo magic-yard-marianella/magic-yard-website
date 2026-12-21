@@ -1,17 +1,14 @@
 import type { ImageMetadata } from 'astro';
 import rawDogsJsonl from '../../data/dogs.jsonl?raw';
 import {
-  SEX_LABELS,
-  SIZE_LABELS,
-  STATUS_LABELS,
   parseDogsJsonl,
   type Dog,
   type DogSex,
   type DogSize,
   type DogStatus,
 } from './dog-schema';
+import { t, type Lang } from './i18n';
 
-export { SEX_LABELS, SIZE_LABELS, STATUS_LABELS };
 export type { Dog, DogSex, DogSize, DogStatus };
 
 const photoModules = import.meta.glob<{ default: ImageMetadata }>(
@@ -46,11 +43,36 @@ export function resolveDogPhoto(relPath: string): ImageMetadata {
   return mod.default;
 }
 
-export function formatDogSummary(dog: Dog): string {
+export function localizeDog(dog: Dog, lang: Lang): Dog {
+  if (lang !== 'en') return dog;
+  const { en } = dog;
+  return {
+    ...dog,
+    name: en.name,
+    age: en.age ?? dog.age,
+    breed: en.breed ?? dog.breed,
+    description: en.description ?? dog.description,
+    temperament: en.temperament ?? dog.temperament,
+    health: en.health ?? dog.health,
+    contact: dog.contact
+      ? { ...dog.contact, note: en.contactNote ?? dog.contact.note }
+      : undefined,
+    adoptionUpdate: dog.adoptionUpdate
+      ? {
+          ...dog.adoptionUpdate,
+          text: en.adoptionUpdateText ?? dog.adoptionUpdate.text,
+        }
+      : undefined,
+  };
+}
+
+export function formatDogSummary(dog: Dog, lang: Lang): string {
+  const copy = t(lang);
+  const localized = localizeDog(dog, lang);
   return [
-    SEX_LABELS[dog.sex],
-    dog.age,
-    dog.size ? SIZE_LABELS[dog.size] : undefined,
+    copy.sex[localized.sex],
+    localized.age,
+    localized.size ? copy.size[localized.size] : undefined,
   ]
     .filter(Boolean)
     .join(', ');

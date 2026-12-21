@@ -40,6 +40,13 @@ const UNSETTABLE_FIELDS = new Set([
   'adoptionUpdate.text',
   'adoptionUpdate.photos',
   'adoptionUpdate.videos',
+  'en.age',
+  'en.breed',
+  'en.description',
+  'en.temperament',
+  'en.health',
+  'en.contactNote',
+  'en.adoptionUpdateText',
 ]);
 
 function isPlainObject(value) {
@@ -171,6 +178,18 @@ export async function addDog(input, dataDir) {
   return dog;
 }
 
+const PAIRED_EN_FIELD = {
+  age: 'age',
+  breed: 'breed',
+  description: 'description',
+  temperament: 'temperament',
+  health: 'health',
+  contact: 'contactNote',
+  'contact.note': 'contactNote',
+  adoptionUpdate: 'adoptionUpdateText',
+  'adoptionUpdate.text': 'adoptionUpdateText',
+};
+
 function applyUnset(updated, field) {
   if (!UNSETTABLE_FIELDS.has(field)) {
     throw new Error(`Cannot unset field "${field}".`);
@@ -189,8 +208,16 @@ function applyUnset(updated, field) {
         delete updated.adoptionUpdate[key];
       }
     }
+  } else if (field.startsWith('en.')) {
+    const key = field.slice('en.'.length);
+    if (updated.en) delete updated.en[key];
   } else {
     delete updated[field];
+  }
+
+  const pairedEn = PAIRED_EN_FIELD[field];
+  if (pairedEn && updated.en) {
+    delete updated.en[pairedEn];
   }
 }
 
@@ -219,6 +246,7 @@ export async function editDog(id, patch, options = {}, dataDir) {
   if ('contact' in patch) {
     if (patch.contact === null) {
       delete updated.contact;
+      if (updated.en) delete updated.en.contactNote;
     } else if (isPlainObject(patch.contact)) {
       updated.contact = { ...(current.contact ?? {}), ...patch.contact };
     }
@@ -227,6 +255,7 @@ export async function editDog(id, patch, options = {}, dataDir) {
   if ('adoptionUpdate' in patch) {
     if (patch.adoptionUpdate === null) {
       delete updated.adoptionUpdate;
+      if (updated.en) delete updated.en.adoptionUpdateText;
     } else if (isPlainObject(patch.adoptionUpdate)) {
       const merged = {
         ...(current.adoptionUpdate ?? { photos: [], videos: [] }),
@@ -239,6 +268,14 @@ export async function editDog(id, patch, options = {}, dataDir) {
         merged.videos = normalizeVideos(merged.videos);
       }
       updated.adoptionUpdate = merged;
+    }
+  }
+
+  if ('en' in patch) {
+    if (patch.en === null) {
+      delete updated.en;
+    } else if (isPlainObject(patch.en)) {
+      updated.en = { ...(updated.en ?? {}), ...patch.en };
     }
   }
 
@@ -310,6 +347,10 @@ export async function editDog(id, patch, options = {}, dataDir) {
     delete updated.adoptionUpdate;
   }
 
+  if (updated.en && Object.values(updated.en).every((v) => v === undefined)) {
+    delete updated.en;
+  }
+
   const validated = parseDogRecord(updated, `edit ${id}`);
   const next = [...dogs];
   next[index] = validated;
@@ -369,7 +410,7 @@ function usage() {
     'Commands:',
     '  list [--status available|pending|adopted]',
     '  get <id>',
-    '  add [--id <slug>] --name <name> --sex male|female --status available|pending|adopted --photo <path> [fields...] [--json <json> | --stdin]',
+    '  add [--id <slug>] --name <name> --name-en <name> --sex male|female --status available|pending|adopted --photo <path> [fields...] [--json <json> | --stdin]',
     '  edit <id> [fields...] [--add-photo <path>] [--remove-photo <path>] [--add-video <id|url>] [--remove-video <id|url>] [--add-update-photo <path>] [--remove-update-photo <path>] [--add-update-video <id|url>] [--remove-update-video <id|url>] [--unset <field>] [--json <json> | --stdin]',
     '  remove <id>',
     '  validate',
@@ -379,6 +420,8 @@ function usage() {
     '  --temperament <text> --health <text> --photo <path> --video <id|url>',
     '  --contact-note <text> --contact-phone <phone> --contact-email <email>',
     '  --update-text <text> --update-photo <path> --update-video <id|url>',
+    '  --age-en <text> --breed-en <text> --description-en <text>',
+    '  --temperament-en <text> --health-en <text> --contact-note-en <text> --update-text-en <text>',
     '',
     'Unsettable fields (with edit --unset):',
     `  ${[...UNSETTABLE_FIELDS].join(', ')}`,
@@ -432,6 +475,14 @@ async function parseFlags(args) {
     'contact-phone',
     'contact-email',
     'update-text',
+    'name-en',
+    'age-en',
+    'breed-en',
+    'description-en',
+    'temperament-en',
+    'health-en',
+    'contact-note-en',
+    'update-text-en',
   ]);
 
   const listFlagMap = {
@@ -503,9 +554,22 @@ async function parseFlags(args) {
   }
 
   const patch = { ...base };
+  const enFlagMap = {
+    'name-en': 'name',
+    'age-en': 'age',
+    'breed-en': 'breed',
+    'description-en': 'description',
+    'temperament-en': 'temperament',
+    'health-en': 'health',
+    'contact-note-en': 'contactNote',
+    'update-text-en': 'adoptionUpdateText',
+  };
+
   for (const [key, value] of Object.entries(scalar)) {
     if (key === 'update-text') {
       patch.adoptionUpdate = { ...(patch.adoptionUpdate ?? {}), text: value };
+    } else if (key in enFlagMap) {
+      patch.en = { ...(patch.en ?? {}), [enFlagMap[key]]: value };
     } else if (key.startsWith('contact-')) {
       const subKey = key.slice('contact-'.length);
       patch.contact = { ...(patch.contact ?? {}), [subKey]: value };

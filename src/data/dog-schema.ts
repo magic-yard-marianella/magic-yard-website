@@ -4,23 +4,6 @@ export const DOG_SEXES = ['male', 'female'] as const;
 export const DOG_STATUSES = ['available', 'pending', 'adopted'] as const;
 export const DOG_SIZES = ['small', 'medium', 'large'] as const;
 
-export const SEX_LABELS: Record<(typeof DOG_SEXES)[number], string> = {
-  male: 'Αρσενικό',
-  female: 'Θηλυκό',
-};
-
-export const STATUS_LABELS: Record<(typeof DOG_STATUSES)[number], string> = {
-  available: 'Προς υιοθεσία',
-  pending: 'Σε διαδικασία υιοθεσίας',
-  adopted: 'Υιοθετήθηκε',
-};
-
-export const SIZE_LABELS: Record<(typeof DOG_SIZES)[number], string> = {
-  small: 'Μικρό',
-  medium: 'Μεσαίο',
-  large: 'Μεγάλο',
-};
-
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const PHOTO_PATH_PATTERN = /^\.\/photos\/[a-z0-9]+(-[a-z0-9]+)*-\d+\.webp$/;
 const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
@@ -60,33 +43,77 @@ export const contactSchema = z.strictObject({
   email: z.string().trim().pipe(z.email()).optional(),
 });
 
-export const dogSchema = z.strictObject({
-  id: z
-    .string()
-    .regex(
-      ID_PATTERN,
-      'ID must use lowercase letters, digits and hyphens only.',
-    ),
+// English translations are required for every free-text field present on a dog.
+export const englishTranslationSchema = z.strictObject({
   name: nonEmptyText,
-  sex: z.enum(DOG_SEXES),
-  status: z.enum(DOG_STATUSES),
-  photos: z
-    .array(photoPathSchema)
-    .min(1, 'A dog must have at least one photo.')
-    .refine(uniqueList, 'Duplicate photo paths are not allowed.'),
   age: nonEmptyText.optional(),
-  size: z.enum(DOG_SIZES).optional(),
   breed: nonEmptyText.optional(),
   description: nonEmptyText.optional(),
   temperament: nonEmptyText.optional(),
   health: nonEmptyText.optional(),
-  videos: z
-    .array(youtubeIdSchema)
-    .refine(uniqueList, 'Duplicate video IDs are not allowed.')
-    .default([]),
-  contact: contactSchema.optional(),
-  adoptionUpdate: adoptionUpdateSchema.optional(),
+  contactNote: nonEmptyText.optional(),
+  adoptionUpdateText: nonEmptyText.optional(),
 });
+
+export const dogSchema = z
+  .strictObject({
+    id: z
+      .string()
+      .regex(
+        ID_PATTERN,
+        'ID must use lowercase letters, digits and hyphens only.',
+      ),
+    name: nonEmptyText,
+    sex: z.enum(DOG_SEXES),
+    status: z.enum(DOG_STATUSES),
+    photos: z
+      .array(photoPathSchema)
+      .min(1, 'A dog must have at least one photo.')
+      .refine(uniqueList, 'Duplicate photo paths are not allowed.'),
+    age: nonEmptyText.optional(),
+    size: z.enum(DOG_SIZES).optional(),
+    breed: nonEmptyText.optional(),
+    description: nonEmptyText.optional(),
+    temperament: nonEmptyText.optional(),
+    health: nonEmptyText.optional(),
+    videos: z
+      .array(youtubeIdSchema)
+      .refine(uniqueList, 'Duplicate video IDs are not allowed.')
+      .default([]),
+    contact: contactSchema.optional(),
+    adoptionUpdate: adoptionUpdateSchema.optional(),
+    en: englishTranslationSchema,
+  })
+  .superRefine((dog, ctx) => {
+    const pairs: Array<[string | undefined, string | undefined, string]> = [
+      [dog.age, dog.en.age, 'age'],
+      [dog.breed, dog.en.breed, 'breed'],
+      [dog.description, dog.en.description, 'description'],
+      [dog.temperament, dog.en.temperament, 'temperament'],
+      [dog.health, dog.en.health, 'health'],
+      [dog.contact?.note, dog.en.contactNote, 'contactNote'],
+      [
+        dog.adoptionUpdate?.text,
+        dog.en.adoptionUpdateText,
+        'adoptionUpdateText',
+      ],
+    ];
+    for (const [elVal, enVal, key] of pairs) {
+      if (elVal !== undefined && enVal === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['en', key],
+          message: `English translation (en.${key}) is required when the Greek field is set.`,
+        });
+      } else if (elVal === undefined && enVal !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['en', key],
+          message: `English translation (en.${key}) cannot be set when the Greek field is absent.`,
+        });
+      }
+    }
+  });
 
 export type Dog = z.infer<typeof dogSchema>;
 export type DogSex = Dog['sex'];
@@ -267,6 +294,12 @@ export function serializeDog(dog: Dog): string {
       out.adoptionUpdate = update;
     }
   }
+
+  const en: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(dog.en)) {
+    if (value !== undefined) en[key] = value;
+  }
+  out.en = en;
 
   return JSON.stringify(out);
 }
