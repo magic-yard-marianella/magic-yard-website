@@ -11,6 +11,9 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != true ]; then
 fi
 
 echo 'Περιβάλλον: cloud. Ισχύει η ενότητα «Στο cloud» του CLAUDE.md.'
+# Στο cloud ο προεπιλεγμένος author είναι ο Claude. Τα commits ανήκουν στον λογαριασμό του repo.
+git config --local user.name magic-yard-marianella
+git config --local user.email 371925898+magic-yard-marianella@users.noreply.github.com
 if [ -d /opt/node24/bin ]; then
   export PATH="/opt/node24/bin:$PATH"
   [ -z "${CLAUDE_ENV_FILE:-}" ] || echo 'export PATH="/opt/node24/bin:$PATH"' >> "$CLAUDE_ENV_FILE"
