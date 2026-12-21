@@ -1,29 +1,49 @@
 ---
 import '../styles/global.css';
-import DonationLink from '../components/DonationLink.astro';
-import ThemeToggle from '../components/ThemeToggle.astro';
 import BackToTop from '../components/BackToTop.astro';
-import { sitePath } from '../data/site';
+import DonationLink from '../components/DonationLink.astro';
+import LanguageToggle from '../components/LanguageToggle.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import {
+  localePath,
+  otherLang,
+  switchLangPath,
+  t,
+  type Lang,
+} from '../data/i18n';
+import { site } from '../data/site';
 
 interface Props {
   title: string;
+  lang: Lang;
 }
 
-const { title } = Astro.props;
-const dogsPath = sitePath('dogs/');
+const { title, lang } = Astro.props;
+const copy = t(lang);
+const dogsPath = localePath(lang, 'dogs/');
 const onDogsIndex = Astro.url.pathname === dogsPath;
 const onDogs = Astro.url.pathname.startsWith(dogsPath);
+const altLang = otherLang(lang);
+const altPath = switchLangPath(Astro.url.pathname, lang);
+const selfUrl = new URL(Astro.url.pathname, Astro.site);
+const altUrl = new URL(altPath, Astro.site);
+const defaultUrl = lang === 'el' ? selfUrl : altUrl;
 ---
 
 <!doctype html>
-<html lang="el">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google" content="notranslate" />
     <title>{title}</title>
+    <link rel="alternate" hreflang={lang} href={selfUrl} />
+    <link rel="alternate" hreflang={altLang} href={altUrl} />
+    <link rel="alternate" hreflang="x-default" href={defaultUrl} />
     <script is:inline>
       {
         const root = document.documentElement;
+        root.dataset.js = '';
         let theme;
         try {
           theme = localStorage.getItem('theme');
@@ -42,24 +62,24 @@ const onDogs = Astro.url.pathname.startsWith(dogsPath);
   </head>
   <body>
     <a class="skip-link" href="#main">
-      Μετάβαση στο περιεχόμενο
+      {copy.skipToContent}
     </a>
     <header>
       <div class="container header-content">
-        <a class="brand" href={sitePath()}>
-          Logo / name
+        <a class="brand" href={localePath(lang)}>
+          {site.brand[lang]}
         </a>
-        <nav aria-label="Κύρια πλοήγηση">
+        <nav aria-label={copy.navLabel}>
           <a
             href={dogsPath}
             aria-current={
               onDogsIndex ? 'page' : onDogs ? 'location' : undefined
             }
           >
-            Σκύλοι
+            {copy.navDogs}
           </a>
-          <a href={sitePath('#contact')}>Επικοινωνία</a>
-          <DonationLink />
+          <a href={localePath(lang, '#contact')}>{copy.navContact}</a>
+          <DonationLink lang={lang} />
         </nav>
       </div>
     </header>
@@ -68,13 +88,53 @@ const onDogs = Astro.url.pathname.startsWith(dogsPath);
     </main>
     <footer>
       <div class="container footer-content">
-        <span>© {new Date().getFullYear()} Name. All rights reserved.</span>
+        <span>
+          {`© ${new Date().getFullYear()} ${site.footerName[lang]}. All rights reserved.`}
+        </span>
       </div>
     </footer>
     <div class="page-controls">
-      <BackToTop />
-      <ThemeToggle />
+      <BackToTop lang={lang} />
+      <LanguageToggle lang={lang} />
+      <ThemeToggle lang={lang} />
     </div>
+    <!-- Restore scroll position across language switches and sync BackToTop before first paint. -->
+    <script is:inline>
+      {
+        let savedY = null;
+        try {
+          const raw = sessionStorage.getItem('lang-switch-scroll');
+          if (raw) {
+            sessionStorage.removeItem('lang-switch-scroll');
+            const parsed = JSON.parse(raw);
+            if (
+              parsed &&
+              parsed.path === location.pathname &&
+              typeof parsed.y === 'number' &&
+              Number.isFinite(parsed.y) &&
+              parsed.y >= 0
+            ) {
+              savedY = parsed.y;
+            }
+          }
+        } catch {}
+
+        const syncControls = () => {
+          if (savedY !== null) {
+            window.scrollTo({ top: savedY, behavior: 'instant' });
+          }
+          const backToTop = document.querySelector('[data-back-to-top]');
+          if (backToTop) {
+            backToTop.classList.toggle('visible', window.scrollY > 300);
+          }
+        };
+
+        syncControls();
+        if (savedY !== null) {
+          window.addEventListener('pagereveal', syncControls, { once: true });
+        }
+      }
+    </script>
   </body>
 </html>
 <style>

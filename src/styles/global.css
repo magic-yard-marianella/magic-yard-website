@@ -180,7 +180,7 @@ dialog::backdrop {
   pointer-events: none;
   view-transition-name: page-controls;
 }
-.page-controls button {
+.page-controls :is(button, a) {
   display: grid;
   place-items: center;
   width: 44px;
@@ -196,14 +196,11 @@ dialog::backdrop {
     opacity 0.3s ease,
     visibility 0.3s;
 }
-.page-controls button[hidden] {
-  display: none;
-}
-.page-controls button:is(:hover, :focus-visible) {
+.page-controls :is(button, a):is(:hover, :focus-visible) {
   opacity: 1;
 }
 @media (any-hover: none) {
-  .page-controls button {
+  .page-controls :is(button, a) {
     opacity: 0.7;
   }
 }

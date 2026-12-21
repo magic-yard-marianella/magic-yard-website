@@ -1,13 +1,22 @@
 ---
+import { t, type Lang } from '../data/i18n';
 import { site } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const label = t(lang).donate;
+const href = site.donationUrl;
 ---
 
-{site.donationUrl ? (
-  <a class="button" href={site.donationUrl}>
-    Δωρεά
+{href ? (
+  <a class="button" href={href} target="_blank" rel="noopener noreferrer">
+    {label}
   </a>
 ) : (
   <button type="button" class="button" disabled>
-    Δωρεά
+    {label}
   </button>
 )}

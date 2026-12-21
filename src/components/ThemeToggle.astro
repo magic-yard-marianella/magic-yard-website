@@ -1,83 +1,99 @@
 ---
 import { Moon, Sun } from '@lucide/astro';
+import { t, type Lang } from '../data/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const copy = t(lang);
 ---
 
 <button
   type="button"
   class="theme-toggle"
-  aria-label="Σκοτεινό θέμα"
+  aria-label={copy.switchThemeToDark}
   aria-pressed="false"
-  hidden
+  data-theme-toggle
+  data-label-light={copy.switchThemeToLight}
+  data-label-dark={copy.switchThemeToDark}
 >
-  <span class="dark-icon">
-    <Moon size={20} stroke-width={1.5} aria-hidden="true" />
-  </span>
-  <span class="light-icon">
-    <Sun size={20} stroke-width={1.5} aria-hidden="true" />
-  </span>
+  <Sun class="sun" size={18} stroke-width={1.5} aria-hidden="true" />
+  <Moon class="moon" size={18} stroke-width={1.5} aria-hidden="true" />
 </button>
-
 <script>
-  const button = document.querySelector<HTMLButtonElement>('.theme-toggle');
   const root = document.documentElement;
-  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  const button = document.querySelector<HTMLButtonElement>(
+    '[data-theme-toggle]',
+  );
+  const darkScheme = matchMedia('(prefers-color-scheme: dark)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let latestTransition = 0;
 
-  function updateButton() {
-    button?.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+  function currentTheme(): 'light' | 'dark' {
+    return root.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme: 'light' | 'dark') {
+    root.dataset.theme = theme;
+    if (!button) return;
+    const isDark = theme === 'dark';
+    button.setAttribute('aria-pressed', String(isDark));
+    button.setAttribute(
+      'aria-label',
+      isDark
+        ? (button.dataset.labelLight ?? 'Switch to light theme')
+        : (button.dataset.labelDark ?? 'Switch to dark theme'),
+    );
   }
 
   if (button) {
-    button.hidden = false;
-    updateButton();
+    applyTheme(currentTheme());
 
     button.addEventListener('click', () => {
-      if (root.hasAttribute('data-theme-changing')) return;
-      const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      const applyTheme = () => {
-        root.dataset.theme = theme;
-        try {
-          localStorage.setItem('theme', theme);
-        } catch {
-          // Theme switching still works when storage is unavailable.
-        }
-        updateButton();
-      };
+      const next = currentTheme() === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem('theme', next);
+      } catch {}
 
       if (
-        document.startViewTransition &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches
+        !reducedMotion.matches &&
+        typeof document.startViewTransition === 'function'
       ) {
+        const id = ++latestTransition;
         root.dataset.themeChanging = '';
-        const transition = document.startViewTransition(applyTheme);
-        const finish = () => delete root.dataset.themeChanging;
-        transition.finished.then(finish, finish);
+        const cleanup = () => {
+          if (latestTransition === id) delete root.dataset.themeChanging;
+        };
+        document
+          .startViewTransition(() => applyTheme(next))
+          .finished.then(cleanup, cleanup);
       } else {
-        applyTheme();
+        applyTheme(next);
       }
     });
 
-    systemTheme.addEventListener('change', (event) => {
+    darkScheme.addEventListener('change', (event) => {
       try {
-        if (localStorage.getItem('theme')) return;
-      } catch {
-        // Follow the system preference when storage is unavailable.
-      }
-      root.dataset.theme = event.matches ? 'dark' : 'light';
-      updateButton();
+        const stored = localStorage.getItem('theme');
+        if (stored === 'light' || stored === 'dark') return;
+      } catch {}
+      applyTheme(event.matches ? 'dark' : 'light');
     });
   }
 </script>
-
 <style>
-  .theme-toggle span {
-    display: grid;
-    place-items: center;
-  }
-  .theme-toggle .light-icon,
-  :global(html[data-theme='dark']) .theme-toggle .dark-icon {
+  :global(:root:not([data-js])) .theme-toggle {
     display: none;
   }
-  :global(html[data-theme='dark']) .theme-toggle .light-icon {
-    display: grid;
+  .sun {
+    display: none;
+  }
+  :global(:root[data-theme='dark']) .sun {
+    display: block;
+  }
+  :global(:root[data-theme='dark']) .moon {
+    display: none;
   }
 </style>

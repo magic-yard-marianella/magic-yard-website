@@ -1,0 +1,48 @@
+---
+import { otherLang, switchLangPath, t, type Lang } from '../data/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const copy = t(lang);
+const targetLang = otherLang(lang);
+const href = switchLangPath(Astro.url.pathname, lang);
+---
+
+<a
+  class="lang-toggle"
+  href={href}
+  hreflang={targetLang}
+  lang={targetLang}
+  translate="no"
+  aria-label={copy.switchLanguageLabel}
+  data-lang-toggle
+>
+  {copy.switchLanguageText}
+</a>
+
+<script>
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    '[data-lang-toggle]',
+  )) {
+    link.addEventListener('click', () => {
+      link.href = link.pathname + link.search + location.hash;
+      try {
+        sessionStorage.setItem(
+          'lang-switch-scroll',
+          JSON.stringify({ path: link.pathname, y: window.scrollY }),
+        );
+      } catch {}
+    });
+  }
+</script>
+
+<style>
+  .lang-toggle {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+</style>

@@ -1,0 +1,12 @@
+---
+import DogDetailPage from '../../../components/DogDetailPage.astro';
+import { dogs } from '../../../data/dogs';
+
+export function getStaticPaths() {
+  return dogs.map((dog) => ({ params: { id: dog.id }, props: { dog } }));
+}
+
+const { dog } = Astro.props;
+---
+
+<DogDetailPage dog={dog} lang="en" />

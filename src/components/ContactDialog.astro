@@ -1,18 +1,21 @@
 ---
 import { X } from '@lucide/astro';
 import type { Dog } from '../data/dogs';
-import { mailtoHref, site, telHref } from '../data/site';
+import { t, type Lang } from '../data/i18n';
+import { mailtoHref, siteContact, telHref } from '../data/site';
 
 interface Props {
   dogName: string;
+  lang: Lang;
   contact?: Dog['contact'];
 }
 
-const { dogName, contact } = Astro.props;
-const info = contact ?? site.contact;
+const { dogName, lang, contact } = Astro.props;
+const copy = t(lang);
+const info = contact ?? siteContact(lang);
 const phoneHref = info.phone ? telHref(info.phone) : '';
 const emailHref = info.email
-  ? mailtoHref(info.email, `Ενδιαφέρον υιοθεσίας: ${dogName}`)
+  ? mailtoHref(info.email, copy.contactEmailSubject(dogName))
   : '';
 const hasLinks = Boolean(phoneHref || emailHref);
 const showPlaceholder = !hasLinks && !contact;
@@ -21,17 +24,17 @@ const titleId = `contact-dialog-${crypto.randomUUID().slice(0, 8)}`;
 
 <div class="contact-action" data-contact-wrapper>
   <button type="button" class="button" data-open-contact>
-    Επικοινωνία για υιοθεσία
+    {copy.adoptContactButton}
   </button>
 
   <dialog class="contact-dialog" aria-labelledby={titleId} data-contact-dialog>
     <div class="dialog-body">
       <div class="dialog-header">
-        <h2 id={titleId}>Επικοινωνία για {dogName}</h2>
+        <h2 id={titleId}>{copy.contactDialogTitle(dogName)}</h2>
         <button
           type="button"
           class="icon-button dialog-close"
-          aria-label="Κλείσιμο"
+          aria-label={copy.close}
           data-close-contact
         >
           <X size={20} stroke-width={1.5} aria-hidden="true" />
@@ -42,7 +45,7 @@ const titleId = `contact-dialog-${crypto.randomUUID().slice(0, 8)}`;
         <dl class="dialog-links">
           {phoneHref && (
             <div>
-              <dt>Τηλέφωνο</dt>
+              <dt>{copy.contactPhone}</dt>
               <dd>
                 <a class="text-link" href={phoneHref}>
                   {info.phone}
@@ -52,7 +55,7 @@ const titleId = `contact-dialog-${crypto.randomUUID().slice(0, 8)}`;
           )}
           {emailHref && (
             <div>
-              <dt>Email</dt>
+              <dt>{copy.contactEmail}</dt>
               <dd>
                 <a class="text-link" href={emailHref}>
                   {info.email}

@@ -1,20 +1,32 @@
 ---
 import { ArrowUp } from '@lucide/astro';
+import { t, type Lang } from '../data/i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const copy = t(lang);
 ---
 
-<button type="button" class="to-top" aria-label="Επιστροφή στην κορυφή" hidden>
-  <ArrowUp size={20} stroke-width={1.5} aria-hidden="true" />
+<button
+  type="button"
+  class="back-to-top"
+  aria-label={copy.backToTop}
+  data-back-to-top
+>
+  <ArrowUp size={18} stroke-width={1.5} aria-hidden="true" />
 </button>
-
 <script>
-  const button = document.querySelector<HTMLButtonElement>('.to-top');
-
+  const button =
+    document.querySelector<HTMLButtonElement>('[data-back-to-top]');
   if (button) {
-    const update = () =>
-      button.toggleAttribute('data-visible', window.scrollY > 400);
-    button.hidden = false;
-    update();
+    const update = () => {
+      button.classList.toggle('visible', window.scrollY > 300);
+    };
     window.addEventListener('scroll', update, { passive: true });
+    update();
     button.addEventListener('click', (event) => {
       window.scrollTo({ top: 0 });
       if (event.detail === 0) {
@@ -23,9 +35,8 @@ import { ArrowUp } from '@lucide/astro';
     });
   }
 </script>
-
 <style>
-  .to-top:not([data-visible]) {
+  .back-to-top:not(.visible) {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;

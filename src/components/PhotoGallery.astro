@@ -1,11 +1,13 @@
 ---
 import type { ImageMetadata } from 'astro';
 import { ChevronLeft, ChevronRight, Play, X } from '@lucide/astro';
+import { t, type Lang } from '../data/i18n';
 
 interface Props {
   photos?: ImageMetadata[];
   videos?: string[];
   name: string;
+  lang: Lang;
 }
 
 interface MediaItem {
@@ -15,24 +17,33 @@ interface MediaItem {
   height?: number;
   videoId?: string;
   alt: string;
+  actionLabel: string;
 }
 
-const { photos = [], videos = [], name } = Astro.props;
+const { photos = [], videos = [], name, lang } = Astro.props;
+const copy = t(lang);
 const media: MediaItem[] = [
-  ...photos.map((photo, index) => ({
-    kind: 'photo' as const,
-    src: photo.src,
-    width: photo.width,
-    height: photo.height,
-    alt: index === 0 ? name : `${name} — φωτογραφία ${index + 1}`,
-  })),
-  ...videos.map((videoId, index) => ({
-    kind: 'video' as const,
-    src: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-    videoId,
-    alt:
-      videos.length > 1 ? `${name} — βίντεο ${index + 1}` : `${name} — βίντεο`,
-  })),
+  ...photos.map((photo, index) => {
+    const alt = index === 0 ? name : copy.photoAlt(name, index + 1);
+    return {
+      kind: 'photo' as const,
+      src: photo.src,
+      width: photo.width,
+      height: photo.height,
+      alt,
+      actionLabel: copy.zoomPhoto(alt),
+    };
+  }),
+  ...videos.map((videoId, index) => {
+    const alt = copy.videoAlt(name, index + 1, videos.length);
+    return {
+      kind: 'video' as const,
+      src: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      videoId,
+      alt,
+      actionLabel: copy.playVideo(alt),
+    };
+  }),
 ];
 const first = media[0];
 const multiple = media.length > 1;
@@ -45,14 +56,11 @@ const multiple = media.length > 1;
       <button
         type="button"
         class:list={['stage-trigger', { 'is-video': first.kind === 'video' }]}
-        aria-label={
-          first.kind === 'video'
-            ? `Αναπαραγωγή βίντεο: ${first.alt}`
-            : `Μεγέθυνση φωτογραφίας: ${first.alt}`
-        }
+        aria-label={first.actionLabel}
         data-stage-trigger
         data-kind={first.kind}
         data-video-id={first.videoId ?? ''}
+        data-action-label={first.actionLabel}
       >
         <img
           class="main-photo"
@@ -77,7 +85,7 @@ const multiple = media.length > 1;
           <button
             type="button"
             class="icon-button nav prev"
-            aria-label="Προηγούμενο"
+            aria-label={copy.previous}
             data-prev
           >
             <ChevronLeft size={20} stroke-width={1.5} aria-hidden="true" />
@@ -85,7 +93,7 @@ const multiple = media.length > 1;
           <button
             type="button"
             class="icon-button nav next"
-            aria-label="Επόμενο"
+            aria-label={copy.next}
             data-next
           >
             <ChevronRight size={20} stroke-width={1.5} aria-hidden="true" />
@@ -98,7 +106,7 @@ const multiple = media.length > 1;
     </div>
 
     {multiple && (
-      <ul class="strip" aria-label={`Φωτογραφίες και βίντεο: ${name}`}>
+      <ul class="strip" aria-label={copy.galleryLabel(name)}>
         {media.map((item, index) => (
           <li>
             <button
@@ -106,8 +114,8 @@ const multiple = media.length > 1;
               class="thumb"
               aria-label={
                 item.kind === 'video'
-                  ? `Βίντεο (${index + 1} από ${media.length})`
-                  : `Φωτογραφία (${index + 1} από ${media.length})`
+                  ? copy.thumbVideoLabel(index + 1, media.length)
+                  : copy.thumbPhotoLabel(index + 1, media.length)
               }
               aria-current={index === 0 ? 'true' : 'false'}
               data-thumb={index}
@@ -117,6 +125,7 @@ const multiple = media.length > 1;
               data-height={item.height ?? ''}
               data-video-id={item.videoId ?? ''}
               data-alt={item.alt}
+              data-action-label={item.actionLabel}
             >
               <img
                 src={item.src}
@@ -137,12 +146,16 @@ const multiple = media.length > 1;
       </ul>
     )}
 
-    <dialog class="lightbox" aria-label={`Προβολή: ${name}`} data-lightbox>
+    <dialog
+      class="lightbox"
+      aria-label={copy.lightboxLabel(name)}
+      data-lightbox
+    >
       <div class="lightbox-frame">
         <button
           type="button"
           class="icon-button lightbox-close"
-          aria-label="Κλείσιμο"
+          aria-label={copy.close}
           data-close
         >
           <X size={20} stroke-width={1.5} aria-hidden="true" />
@@ -151,7 +164,7 @@ const multiple = media.length > 1;
           <button
             type="button"
             class="icon-button nav prev"
-            aria-label="Προηγούμενο"
+            aria-label={copy.previous}
             data-lightbox-prev
           >
             <ChevronLeft size={20} stroke-width={1.5} aria-hidden="true" />
@@ -161,7 +174,7 @@ const multiple = media.length > 1;
         <button
           type="button"
           class="lightbox-video-trigger"
-          aria-label="Αναπαραγωγή βίντεο"
+          aria-label={first.actionLabel}
           data-lightbox-play
           hidden
         >
@@ -181,7 +194,7 @@ const multiple = media.length > 1;
           <button
             type="button"
             class="icon-button nav next"
-            aria-label="Επόμενο"
+            aria-label={copy.next}
             data-lightbox-next
           >
             <ChevronRight size={20} stroke-width={1.5} aria-hidden="true" />
@@ -270,6 +283,7 @@ const multiple = media.length > 1;
           height: Number(btn.dataset.height) || 0,
           videoId: btn.dataset.videoId ?? '',
           alt: btn.dataset.alt ?? '',
+          actionLabel: btn.dataset.actionLabel ?? '',
         }))
       : [
           {
@@ -283,6 +297,7 @@ const multiple = media.length > 1;
               Number(mainImg.getAttribute('height')) || mainImg.naturalHeight,
             videoId: stageTrigger.dataset.videoId ?? '',
             alt: mainImg.alt,
+            actionLabel: stageTrigger.dataset.actionLabel ?? '',
           },
         ];
 
@@ -331,10 +346,7 @@ const multiple = media.length > 1;
       if (item.kind === 'video') {
         dialogImg!.hidden = true;
         dialogVideoThumb!.src = item.src;
-        dialogPlayBtn!.setAttribute(
-          'aria-label',
-          `Αναπαραγωγή βίντεο: ${item.alt}`,
-        );
+        dialogPlayBtn!.setAttribute('aria-label', item.actionLabel);
         dialogPlayBtn!.hidden = false;
       } else {
         dialogPlayBtn!.hidden = true;
@@ -350,12 +362,7 @@ const multiple = media.length > 1;
 
       applyImage(mainImg!, item);
       stageTrigger!.classList.toggle('is-video', item.kind === 'video');
-      stageTrigger!.setAttribute(
-        'aria-label',
-        item.kind === 'video'
-          ? `Αναπαραγωγή βίντεο: ${item.alt}`
-          : `Μεγέθυνση φωτογραφίας: ${item.alt}`,
-      );
+      stageTrigger!.setAttribute('aria-label', item.actionLabel);
       stagePlayBadge!.hidden = item.kind !== 'video';
 
       syncLightbox(item);

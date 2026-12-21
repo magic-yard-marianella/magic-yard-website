@@ -1,27 +1,35 @@
 ---
-import { formatDogSummary, resolveDogPhoto, type Dog } from '../data/dogs';
-import { sitePath } from '../data/site';
+import {
+  formatDogSummary,
+  localizeDog,
+  resolveDogPhoto,
+  type Dog,
+} from '../data/dogs';
+import { localePath, type Lang } from '../data/i18n';
 
 interface Props {
   dog: Dog;
+  lang: Lang;
 }
-const { dog } = Astro.props;
+
+const { dog, lang } = Astro.props;
+const localized = localizeDog(dog, lang);
 const cover = resolveDogPhoto(dog.photos[0]);
-const summary = formatDogSummary(dog);
+const summary = formatDogSummary(dog, lang);
 ---
 
-<a class="card" href={sitePath(`dogs/${dog.id}/`)}>
+<a class="card" href={localePath(lang, `dogs/${dog.id}/`)}>
   <img
     class="photo"
     src={cover.src}
     width={cover.width}
     height={cover.height}
-    alt={dog.name}
+    alt={localized.name}
     loading="lazy"
     decoding="async"
   />
   <div class="details">
-    <h3>{dog.name}</h3>
+    <h3>{localized.name}</h3>
     <p>{summary}</p>
   </div>
 </a>
