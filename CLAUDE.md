@@ -74,8 +74,9 @@ names the change, such as "Add a donation button". The body has two parts:
   words matter.
 - **Notes:** what you found or tried, and any question that is still open.
 
-Tell her once the note is there. If you couldn't open it, say so and ask her to
-mention it to him herself.
+He isn't notified about issues, so once the note is there, ask her to let him know:
+«Του άφησα το σημείωμα. Πες του κι εσύ να το δει, όταν μιλήσετε.» If you couldn't
+open it, say so and ask her to tell him what she wants herself.
 
 ### After a change
 

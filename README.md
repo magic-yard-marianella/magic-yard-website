@@ -28,6 +28,3 @@ branch has passed its checks, run `git push origin HEAD:main` and delete it.
 
 The rules for `main` are in [ruleset-main.json](.github/ruleset-main.json), and
 the instructions for Claude are in [CLAUDE.md](CLAUDE.md).
-
-If the repository has a `NOTIFY_URL` secret, failures and new issues are also
-sent there as plain text, for example to an [ntfy](https://ntfy.sh) topic.

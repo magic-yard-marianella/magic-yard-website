@@ -82,16 +82,12 @@ jobs:
     permissions:
       issues: write
     steps:
-      - name: Open an issue and send a push notification
+      - name: Open an issue
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTIFY_URL: ${{ secrets.NOTIFY_URL }}
           BRANCH: ${{ github.ref_name }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -n "$NOTIFY_URL" ]; then
-            curl -fsS --retry 3 -d "A change was not published: $RUN_URL" "$NOTIFY_URL" || echo "::warning::push notification failed"
-          fi
           gh api "repos/$GITHUB_REPOSITORY/issues" \
             -f title="A change was not published ($BRANCH)" \
             -f body="See what failed: $RUN_URL"
