@@ -5,6 +5,9 @@ import DonationLink from '../components/DonationLink.astro';
 import { availableDogs } from '../data/dogs';
 import { ArrowRight } from '@lucide/astro';
 import { sitePath } from '../data/site';
+
+// Keep the home preview compact (up to two rows on desktop); /dogs/ shows everyone.
+const featuredDogs = availableDogs.slice(0, 6);
 ---
 
 <BaseLayout title="Αρχική">
@@ -34,13 +37,13 @@ import { sitePath } from '../data/site';
       </a>
     </div>
     <div class="grid">
-      {availableDogs.map((dog) => (
+      {featuredDogs.map((dog) => (
         <DogCard dog={dog} />
       ))}
     </div>
   </section>
-  <section class="container section info">
-    <div id="contact">
+  <section class="container section info" id="contact">
+    <div>
       <h2>Επικοινωνία</h2>
       <p>Contact details</p>
       <p>Contact links</p>
@@ -79,9 +82,10 @@ import { sitePath } from '../data/site';
   .about p {
     margin-top: 12px;
   }
+  /* Only the hero locks to the first viewport; later sections size to their content. */
   .available {
     border-top: 1px solid var(--line);
-    padding-top: 80px;
+    padding-block: 88px;
   }
   .info {
     display: grid;
@@ -89,6 +93,7 @@ import { sitePath } from '../data/site';
     gap: 48px;
     border-top: 1px solid var(--line);
     align-items: start;
+    padding-block: 80px;
   }
   .info p {
     margin-block: 12px;
@@ -104,7 +109,11 @@ import { sitePath } from '../data/site';
       padding-block: 32px 56px;
     }
     .available {
-      padding-top: 56px;
+      padding-block: 56px;
+    }
+    .info {
+      gap: 40px;
+      padding-block: 48px;
     }
   }
 </style>
