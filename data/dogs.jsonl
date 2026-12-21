@@ -1,1 +1,2 @@
 {"id":"dog-1","name":"Dog name","sex":"female","status":"available","photos":["./photos/dog-1-1.webp"],"age":"Age","size":"medium","breed":"Breed","description":"Dog description"}
+{"id":"dog-2","name":"Adopted dog name","sex":"male","status":"adopted","photos":["./photos/dog-2-1.webp"],"age":"Age","size":"small","breed":"Breed","description":"Dog description","adoptionUpdate":{"text":"Update description","photos":["./photos/dog-2-1.webp"]}}
