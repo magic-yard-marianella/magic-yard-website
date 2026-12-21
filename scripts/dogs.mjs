@@ -163,7 +163,7 @@ export async function editDog(id, patch, options = {}, dataDir) {
     if (!UNSETTABLE_FIELDS.has(field)) {
       throw new Error(`Cannot unset field "${field}".`);
     }
-    if (field === 'photos' || field === 'videos') {
+    if (field === 'videos') {
       updated[field] = [];
     } else {
       delete updated[field];
@@ -224,14 +224,14 @@ function usage() {
     '  list [--status available|pending|adopted]',
     '  get <id>',
     '  add [--id <slug>] --name <name> --sex male|female --status available|pending|adopted [fields...] [--json <json> | --stdin]',
-    '  edit <id> [fields...] [--add-photo <path>] [--remove-photo <path>] [--add-video <id|url>] [--remove-video <id|url>] [--unset <field>] [--json <json> | --stdin]',
+    '  edit <id> [fields...] [--add-photo <path>] [--remove-photo <path>] [--add-video <id|url>] [--remove-video <id|url>] [--add-update-photo <path>] [--remove-update-photo <path>] [--unset <field>] [--json <json> | --stdin]',
     '  remove <id>',
     '  validate',
     '',
     'Optional fields:',
     '  --age <text> --size small|medium|large --breed <text> --description <text>',
     '  --temperament <text> --health <text> --photo <path> --video <id|url>',
-    '  --update-text <text> --update-photo <path> --add-update-photo <path> --remove-update-photo <path>',
+    '  --update-text <text> --update-photo <path>',
   ].join('\n');
 }
 
@@ -366,21 +366,34 @@ async function main() {
   }
 
   if (command === 'list') {
-    const { patch } = await parseFlags(rest);
+    const { patch, options } = await parseFlags(rest);
+    const badKeys = Object.keys(patch).filter((k) => k !== 'status');
+    const hasEditOpts = Object.values(options).some((v) => v.length > 0);
+    if (badKeys.length || hasEditOpts) {
+      throw new Error(
+        'list accepts only --status <available|pending|adopted>.',
+      );
+    }
     const dogs = await listDogs({ status: patch.status });
     console.log(JSON.stringify(dogs, null, 2));
     return;
   }
 
   if (command === 'get') {
-    const [id] = rest;
-    if (!id) throw new Error('Usage: npm run dog -- get <id>');
-    console.log(JSON.stringify(await getDog(id), null, 2));
+    if (rest.length !== 1 || rest[0].startsWith('-')) {
+      throw new Error('Usage: npm run dog -- get <id>');
+    }
+    console.log(JSON.stringify(await getDog(rest[0]), null, 2));
     return;
   }
 
   if (command === 'add') {
-    const { patch } = await parseFlags(rest);
+    const { patch, options } = await parseFlags(rest);
+    if (Object.values(options).some((v) => v.length > 0)) {
+      throw new Error(
+        'add does not accept --add-*, --remove-*, or --unset flags (use --photo, --video, --update-photo).',
+      );
+    }
     const dog = await addDog(patch);
     console.log(JSON.stringify(dog, null, 2));
     return;
@@ -398,13 +411,17 @@ async function main() {
   }
 
   if (command === 'remove') {
-    const [id] = rest;
-    if (!id) throw new Error('Usage: npm run dog -- remove <id>');
-    console.log(JSON.stringify(await removeDog(id)));
+    if (rest.length !== 1 || rest[0].startsWith('-')) {
+      throw new Error('Usage: npm run dog -- remove <id>');
+    }
+    console.log(JSON.stringify(await removeDog(rest[0])));
     return;
   }
 
   if (command === 'validate') {
+    if (rest.length > 0) {
+      throw new Error('Usage: npm run dog -- validate');
+    }
     const dogs = await validateDogs();
     console.log(`OK (${dogs.length} ${dogs.length === 1 ? 'dog' : 'dogs'})`);
     return;

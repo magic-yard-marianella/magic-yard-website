@@ -1,5 +1,5 @@
-// npm run photo -- <name> <photo> [more photos...]
-// Writes data/photos/<name>-<n>.webp and prints the paths.
+// npm run photo -- <id> <photo> [more photos...]
+// Writes data/photos/<id>-<n>.webp and prints the paths.
 // sharp leaves out the EXIF data, which can include where the photo was taken.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import bmp from 'bmp-js';
@@ -8,7 +8,7 @@ import sharp from 'sharp';
 
 const [id, ...files] = process.argv.slice(2);
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id ?? '') || !files.length) {
-  console.error('Usage: npm run photo -- <name> <photo> [more photos...]');
+  console.error('Usage: npm run photo -- <id> <photo> [more photos...]');
   process.exit(1);
 }
 

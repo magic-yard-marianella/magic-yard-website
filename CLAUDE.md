@@ -78,8 +78,9 @@ Google Drive is the shelter's archive for original photos. Use the existing
 - If she attaches a photo in the conversation, ask her to put it in the dog's
   Drive folder so she has a copy she can find later.
 - Keep original files in Drive. Run selected photos through
-  `npm run photo -- <name> <file> [more photos...]` and add only the processed
-  WebP copies to the repository. Check that the photos are of the right dog.
+  `npm run photo -- <id> <file> [more photos...]` (using a lowercase ASCII slug)
+  and add only the processed WebP copies to the repository. Check that the
+  photos are of the right dog.
 - If a photo cannot be downloaded or converted, explain what happened in plain
   language and leave it out until it can be used.
 - Keep the archive when a dog is adopted or removed from the page. A change to
@@ -174,9 +175,9 @@ something could be done, propose it first and wait for his answer before you edi
 
 Keep `CLAUDE.md` current as the project evolves: whenever a change alters the
 data schema, scripts, commands or workflows, update `CLAUDE.md` (and `README.md`
-for developer commands) in the same commit. Keep rules concise, say each thing
-once, and remove instructions that no longer apply. New fields in
-`src/data/dog-schema.ts` should start as optional so existing records stay valid.
+for developer commands) in the same commit, and remove instructions that no
+longer apply. New fields in `src/data/dog-schema.ts` should start as optional so
+existing records stay valid.
 
 His machine may have Git identities and accounts that have nothing to do with this
 project:
