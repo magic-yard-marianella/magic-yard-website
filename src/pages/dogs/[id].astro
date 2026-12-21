@@ -15,13 +15,27 @@ import { sitePath } from '../../data/site';
 export function getStaticPaths() {
   return dogs.map((dog) => ({ params: { id: dog.id }, props: { dog } }));
 }
+
+function splitParagraphs(text?: string): string[] {
+  return text ? text.split(/\n{2,}/) : [];
+}
+
 const { dog } = Astro.props;
 const adopted = dog.status === 'adopted';
 const photos = dog.photos.map(resolveDogPhoto);
 const updatePhotos = (dog.adoptionUpdate?.photos ?? []).map(resolveDogPhoto);
-const hasStory = Boolean(dog.description || dog.temperament || dog.health);
-const hasUpdate =
-  adopted && Boolean(dog.adoptionUpdate?.text || updatePhotos.length > 0);
+const updateVideos = dog.adoptionUpdate?.videos ?? [];
+const hasUpdateMedia = updatePhotos.length > 0 || updateVideos.length > 0;
+const descriptionParagraphs = splitParagraphs(dog.description);
+const temperamentParagraphs = splitParagraphs(dog.temperament);
+const healthParagraphs = splitParagraphs(dog.health);
+const updateParagraphs = splitParagraphs(dog.adoptionUpdate?.text);
+const hasStory = Boolean(
+  descriptionParagraphs.length ||
+  temperamentParagraphs.length ||
+  healthParagraphs.length,
+);
+const hasUpdate = adopted && Boolean(updateParagraphs.length || hasUpdateMedia);
 const facts = [
   { label: 'Κατάσταση', value: STATUS_LABELS[dog.status] },
   { label: 'Φύλο', value: SEX_LABELS[dog.sex] },
@@ -33,12 +47,15 @@ const facts = [
 
 <BaseLayout title={dog.name}>
   <section class="container section">
-    <a class="text-link" href={sitePath(adopted ? 'dogs/#adopted' : 'dogs/')}>
+    <a
+      class="text-link"
+      href={sitePath(adopted ? 'dogs/#adopted' : 'dogs/#available')}
+    >
       <ArrowLeft size={16} stroke-width={1.5} aria-hidden="true" /> Όλοι οι
       σκύλοι
     </a>
     <div class="profile">
-      <PhotoGallery photos={photos} name={dog.name} />
+      <PhotoGallery photos={photos} videos={dog.videos} name={dog.name} />
       <div class="summary">
         <h1>{dog.name}</h1>
         <dl>
@@ -53,55 +70,47 @@ const facts = [
       </div>
       {hasStory && (
         <div class="story copy">
-          {dog.description && (
+          {descriptionParagraphs.length > 0 && (
             <>
               <h2>Περιγραφή</h2>
-              <p>{dog.description}</p>
+              {descriptionParagraphs.map((para) => (
+                <p>{para}</p>
+              ))}
             </>
           )}
-          {dog.temperament && (
+          {temperamentParagraphs.length > 0 && (
             <>
               <h2>Χαρακτήρας</h2>
-              <p>{dog.temperament}</p>
+              {temperamentParagraphs.map((para) => (
+                <p>{para}</p>
+              ))}
             </>
           )}
-          {dog.health && (
+          {healthParagraphs.length > 0 && (
             <>
               <h2>Υγεία</h2>
-              <p>{dog.health}</p>
+              {healthParagraphs.map((para) => (
+                <p>{para}</p>
+              ))}
             </>
           )}
         </div>
       )}
     </div>
   </section>
-  {dog.videos.length > 0 && (
-    <section class="container section">
-      <h2>Βίντεο</h2>
-      <div class="videos">
-        {dog.videos.map((videoId) => (
-          <div class="placeholder video" data-youtube-id={videoId}>
-            YouTube video ({videoId})
-          </div>
-        ))}
-      </div>
-    </section>
-  )}
   {hasUpdate && (
     <section class="container section">
-      <div
-        class:list={[
-          'update-layout',
-          { 'has-photos': updatePhotos.length > 0 },
-        ]}
-      >
+      <div class:list={['update-layout', { 'has-media': hasUpdateMedia }]}>
         <div class="copy">
           <h2>Μετά την υιοθεσία</h2>
-          {dog.adoptionUpdate?.text && <p>{dog.adoptionUpdate.text}</p>}
+          {updateParagraphs.map((para) => (
+            <p>{para}</p>
+          ))}
         </div>
-        {updatePhotos.length > 0 && (
+        {hasUpdateMedia && (
           <PhotoGallery
             photos={updatePhotos}
+            videos={updateVideos}
             name={`${dog.name} — μετά την υιοθεσία`}
           />
         )}
@@ -122,7 +131,7 @@ const facts = [
   dl {
     margin: 24px 0 0;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
     border-top: 1px solid var(--line);
     padding-top: 16px;
@@ -143,20 +152,15 @@ const facts = [
   }
   .copy p {
     margin-block: 12px 24px;
+    white-space: pre-line;
   }
   .copy p:last-child {
     margin-bottom: 0;
   }
-  .videos {
-    display: grid;
-    gap: 20px;
-    margin-top: 20px;
+  .update-layout:not(.has-media) .copy {
+    max-width: 760px;
   }
-  .video {
-    max-width: 680px;
-    aspect-ratio: 16 / 9;
-  }
-  .update-layout.has-photos {
+  .update-layout.has-media {
     display: grid;
     grid-template-columns: 0.8fr 1.2fr;
     gap: 48px;
@@ -167,7 +171,7 @@ const facts = [
       grid-template-columns: 1fr;
       row-gap: 36px;
     }
-    .update-layout.has-photos {
+    .update-layout.has-media {
       grid-template-columns: 1fr;
       gap: 28px;
     }

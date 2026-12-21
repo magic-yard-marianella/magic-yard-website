@@ -1,144 +1,257 @@
 ---
 import type { ImageMetadata } from 'astro';
-import { ChevronLeft, ChevronRight, X } from '@lucide/astro';
+import { ChevronLeft, ChevronRight, Play, X } from '@lucide/astro';
 
 interface Props {
-  photos: ImageMetadata[];
+  photos?: ImageMetadata[];
+  videos?: string[];
   name: string;
 }
 
-const { photos, name } = Astro.props;
-const first = photos[0];
-const multiple = photos.length > 1;
+interface MediaItem {
+  kind: 'photo' | 'video';
+  src: string;
+  width?: number;
+  height?: number;
+  videoId?: string;
+  alt: string;
+}
+
+const { photos = [], videos = [], name } = Astro.props;
+const media: MediaItem[] = [
+  ...photos.map((photo, index) => ({
+    kind: 'photo' as const,
+    src: photo.src,
+    width: photo.width,
+    height: photo.height,
+    alt: index === 0 ? name : `${name} — φωτογραφία ${index + 1}`,
+  })),
+  ...videos.map((videoId, index) => ({
+    kind: 'video' as const,
+    src: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    videoId,
+    alt:
+      videos.length > 1 ? `${name} — βίντεο ${index + 1}` : `${name} — βίντεο`,
+  })),
+];
+const first = media[0];
+const multiple = media.length > 1;
 ---
 
-<div class="gallery" data-gallery>
-  <div class="stage">
-    <button
-      type="button"
-      class="stage-trigger"
-      aria-label={`Προβολή φωτογραφίας του ${name} σε μεγάλο μέγεθος`}
-      data-open-lightbox
-    >
-      <img
-        class="main-photo"
-        src={first.src}
-        width={first.width}
-        height={first.height}
-        alt={name}
-        decoding="async"
-        data-main-photo
-      />
-    </button>
-    {multiple && (
-      <>
-        <button
-          type="button"
-          class="icon-button nav prev"
-          aria-label="Προηγούμενη φωτογραφία"
-          data-prev
-        >
-          <ChevronLeft size={20} stroke-width={1.5} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="icon-button nav next"
-          aria-label="Επόμενη φωτογραφία"
-          data-next
-        >
-          <ChevronRight size={20} stroke-width={1.5} aria-hidden="true" />
-        </button>
-        <span class="counter" aria-live="polite" data-counter>
-          1 / {photos.length}
-        </span>
-      </>
-    )}
-  </div>
-
-  {multiple && (
-    <div class="strip" role="list" aria-label={`Φωτογραφίες: ${name}`}>
-      {photos.map((photo, index) => (
-        <button
-          type="button"
-          class="thumb"
-          role="listitem"
-          aria-label={`Φωτογραφία ${index + 1} από ${photos.length}`}
-          aria-current={index === 0 ? 'true' : 'false'}
-          data-thumb={index}
-          data-src={photo.src}
-          data-width={photo.width}
-          data-height={photo.height}
-          data-alt={index === 0 ? name : `${name} — φωτογραφία ${index + 1}`}
-        >
-          <img
-            src={photo.src}
-            width={photo.width}
-            height={photo.height}
-            alt=""
-            loading="lazy"
-            decoding="async"
-          />
-        </button>
-      ))}
-    </div>
-  )}
-
-  <dialog class="lightbox" aria-label={`Φωτογραφίες: ${name}`} data-lightbox>
-    <div class="lightbox-frame">
+{first && (
+  <div class="gallery" data-gallery>
+    <div class="stage">
+      <div class="stage-video-slot" data-stage-video hidden />
       <button
         type="button"
-        class="icon-button lightbox-close"
-        aria-label="Κλείσιμο"
-        data-close
+        class:list={['stage-trigger', { 'is-video': first.kind === 'video' }]}
+        aria-label={
+          first.kind === 'video'
+            ? `Αναπαραγωγή βίντεο: ${first.alt}`
+            : `Μεγέθυνση φωτογραφίας: ${first.alt}`
+        }
+        data-stage-trigger
+        data-kind={first.kind}
+        data-video-id={first.videoId ?? ''}
       >
-        <X size={20} stroke-width={1.5} aria-hidden="true" />
+        <img
+          class="main-photo"
+          src={first.src}
+          width={first.width}
+          height={first.height}
+          alt={first.alt}
+          decoding="async"
+          data-main-photo
+        />
+        <span
+          class="icon-button play-badge"
+          aria-hidden="true"
+          data-stage-play
+          hidden={first.kind !== 'video'}
+        >
+          <Play size={20} stroke-width={1.5} />
+        </span>
       </button>
       {multiple && (
-        <button
-          type="button"
-          class="icon-button nav prev"
-          aria-label="Προηγούμενη φωτογραφία"
-          data-lightbox-prev
-        >
-          <ChevronLeft size={20} stroke-width={1.5} aria-hidden="true" />
-        </button>
-      )}
-      <img
-        src={first.src}
-        width={first.width}
-        height={first.height}
-        alt={name}
-        data-lightbox-img
-      />
-      {multiple && (
-        <button
-          type="button"
-          class="icon-button nav next"
-          aria-label="Επόμενη φωτογραφία"
-          data-lightbox-next
-        >
-          <ChevronRight size={20} stroke-width={1.5} aria-hidden="true" />
-        </button>
-      )}
-      {multiple && (
-        <span class="counter" aria-live="polite" data-lightbox-counter>
-          1 / {photos.length}
-        </span>
+        <>
+          <button
+            type="button"
+            class="icon-button nav prev"
+            aria-label="Προηγούμενο"
+            data-prev
+          >
+            <ChevronLeft size={20} stroke-width={1.5} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="icon-button nav next"
+            aria-label="Επόμενο"
+            data-next
+          >
+            <ChevronRight size={20} stroke-width={1.5} aria-hidden="true" />
+          </button>
+          <span class="counter" aria-live="polite" data-counter>
+            1 / {media.length}
+          </span>
+        </>
       )}
     </div>
-  </dialog>
-</div>
+
+    {multiple && (
+      <ul class="strip" aria-label={`Φωτογραφίες και βίντεο: ${name}`}>
+        {media.map((item, index) => (
+          <li>
+            <button
+              type="button"
+              class="thumb"
+              aria-label={
+                item.kind === 'video'
+                  ? `Βίντεο (${index + 1} από ${media.length})`
+                  : `Φωτογραφία (${index + 1} από ${media.length})`
+              }
+              aria-current={index === 0 ? 'true' : 'false'}
+              data-thumb={index}
+              data-kind={item.kind}
+              data-src={item.src}
+              data-width={item.width ?? ''}
+              data-height={item.height ?? ''}
+              data-video-id={item.videoId ?? ''}
+              data-alt={item.alt}
+            >
+              <img
+                src={item.src}
+                width={item.width}
+                height={item.height}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              {item.kind === 'video' && (
+                <span class="thumb-video-badge" aria-hidden="true">
+                  <Play size={14} stroke-width={1.5} />
+                </span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    )}
+
+    <dialog class="lightbox" aria-label={`Προβολή: ${name}`} data-lightbox>
+      <div class="lightbox-frame">
+        <button
+          type="button"
+          class="icon-button lightbox-close"
+          aria-label="Κλείσιμο"
+          data-close
+        >
+          <X size={20} stroke-width={1.5} aria-hidden="true" />
+        </button>
+        {multiple && (
+          <button
+            type="button"
+            class="icon-button nav prev"
+            aria-label="Προηγούμενο"
+            data-lightbox-prev
+          >
+            <ChevronLeft size={20} stroke-width={1.5} aria-hidden="true" />
+          </button>
+        )}
+        <div class="lightbox-video-slot" data-lightbox-video hidden />
+        <button
+          type="button"
+          class="lightbox-video-trigger"
+          aria-label="Αναπαραγωγή βίντεο"
+          data-lightbox-play
+          hidden
+        >
+          <img src={first.src} alt="" data-lightbox-video-thumb />
+          <span class="icon-button play-badge" aria-hidden="true">
+            <Play size={20} stroke-width={1.5} />
+          </span>
+        </button>
+        <img
+          src={first.src}
+          width={first.width}
+          height={first.height}
+          alt={first.alt}
+          data-lightbox-img
+        />
+        {multiple && (
+          <button
+            type="button"
+            class="icon-button nav next"
+            aria-label="Επόμενο"
+            data-lightbox-next
+          >
+            <ChevronRight size={20} stroke-width={1.5} aria-hidden="true" />
+          </button>
+        )}
+        {multiple && (
+          <span class="counter" aria-live="polite" data-lightbox-counter>
+            1 / {media.length}
+          </span>
+        )}
+      </div>
+    </dialog>
+  </div>
+)}
 
 <script>
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const videoStoppers = new Set<() => void>();
+
+  function stopAllVideos(): void {
+    for (const stop of videoStoppers) stop();
+  }
+
+  function createYouTubeIframe(
+    videoId: string,
+    title: string,
+  ): HTMLIFrameElement {
+    const iframe = document.createElement('iframe');
+    iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
+    iframe.title = title;
+    iframe.allow =
+      'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+    iframe.allowFullscreen = true;
+    return iframe;
+  }
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+    const stageTrigger = root.querySelector<HTMLButtonElement>(
+      '[data-stage-trigger]',
+    );
+    const stageVideoSlot =
+      root.querySelector<HTMLElement>('[data-stage-video]');
+    const stagePlayBadge = root.querySelector<HTMLElement>('[data-stage-play]');
     const mainImg = root.querySelector<HTMLImageElement>('[data-main-photo]');
     const dialog = root.querySelector<HTMLDialogElement>('[data-lightbox]');
     const dialogImg = root.querySelector<HTMLImageElement>(
       '[data-lightbox-img]',
     );
-    if (!mainImg || !dialog || !dialogImg) continue;
+    const dialogVideoSlot = root.querySelector<HTMLElement>(
+      '[data-lightbox-video]',
+    );
+    const dialogPlayBtn = root.querySelector<HTMLButtonElement>(
+      '[data-lightbox-play]',
+    );
+    const dialogVideoThumb = root.querySelector<HTMLImageElement>(
+      '[data-lightbox-video-thumb]',
+    );
+    if (
+      !stageTrigger ||
+      !stageVideoSlot ||
+      !stagePlayBadge ||
+      !mainImg ||
+      !dialog ||
+      !dialogImg ||
+      !dialogVideoSlot ||
+      !dialogPlayBtn ||
+      !dialogVideoThumb
+    ) {
+      continue;
+    }
 
     const thumbs = [
       ...root.querySelectorAll<HTMLButtonElement>('[data-thumb]'),
@@ -150,53 +263,111 @@ const multiple = photos.length > 1;
 
     const items = thumbs.length
       ? thumbs.map((btn) => ({
+          kind: (btn.dataset.kind === 'video' ? 'video' : 'photo') as
+            'photo' | 'video',
           src: btn.dataset.src ?? '',
-          width: Number(btn.dataset.width),
-          height: Number(btn.dataset.height),
+          width: Number(btn.dataset.width) || 0,
+          height: Number(btn.dataset.height) || 0,
+          videoId: btn.dataset.videoId ?? '',
           alt: btn.dataset.alt ?? '',
         }))
       : [
           {
+            kind: (stageTrigger.dataset.kind === 'video'
+              ? 'video'
+              : 'photo') as 'photo' | 'video',
             src: mainImg.src,
-            width: mainImg.width,
-            height: mainImg.height,
+            width:
+              Number(mainImg.getAttribute('width')) || mainImg.naturalWidth,
+            height:
+              Number(mainImg.getAttribute('height')) || mainImg.naturalHeight,
+            videoId: stageTrigger.dataset.videoId ?? '',
             alt: mainImg.alt,
           },
         ];
 
     let current = 0;
 
-    function applyPhoto(
+    function stopVideos(): void {
+      if (!stageVideoSlot!.hidden) {
+        stageVideoSlot!.replaceChildren();
+        stageVideoSlot!.hidden = true;
+        stageTrigger!.hidden = false;
+      }
+      if (!dialogVideoSlot!.hidden) {
+        dialogVideoSlot!.replaceChildren();
+        dialogVideoSlot!.hidden = true;
+        if (items[current]?.kind === 'video') {
+          dialogPlayBtn!.hidden = false;
+        }
+      }
+    }
+
+    videoStoppers.add(stopVideos);
+
+    function applyImage(
       img: HTMLImageElement,
       item: (typeof items)[number],
     ): void {
       img.src = item.src;
-      img.width = item.width;
-      img.height = item.height;
+      if (item.width) img.width = item.width;
+      else img.removeAttribute('width');
+      if (item.height) img.height = item.height;
+      else img.removeAttribute('height');
       img.alt = item.alt;
     }
 
+    function scrollActiveThumb(): void {
+      thumbs[current]?.scrollIntoView({
+        behavior: reducedMotion.matches ? 'auto' : 'smooth',
+        inline: 'nearest',
+        block: 'nearest',
+      });
+    }
+
+    function syncLightbox(item: (typeof items)[number]): void {
+      dialogVideoSlot!.replaceChildren();
+      dialogVideoSlot!.hidden = true;
+      if (item.kind === 'video') {
+        dialogImg!.hidden = true;
+        dialogVideoThumb!.src = item.src;
+        dialogPlayBtn!.setAttribute(
+          'aria-label',
+          `Αναπαραγωγή βίντεο: ${item.alt}`,
+        );
+        dialogPlayBtn!.hidden = false;
+      } else {
+        dialogPlayBtn!.hidden = true;
+        applyImage(dialogImg!, item);
+        dialogImg!.hidden = false;
+      }
+    }
+
     function show(index: number, scrollThumb: boolean): void {
+      stopVideos();
       current = (index + items.length) % items.length;
       const item = items[current];
-      applyPhoto(mainImg!, item);
-      applyPhoto(dialogImg!, item);
+
+      applyImage(mainImg!, item);
+      stageTrigger!.classList.toggle('is-video', item.kind === 'video');
+      stageTrigger!.setAttribute(
+        'aria-label',
+        item.kind === 'video'
+          ? `Αναπαραγωγή βίντεο: ${item.alt}`
+          : `Μεγέθυνση φωτογραφίας: ${item.alt}`,
+      );
+      stagePlayBadge!.hidden = item.kind !== 'video';
+
+      syncLightbox(item);
 
       const label = `${current + 1} / ${items.length}`;
       if (counter) counter.textContent = label;
       if (dialogCounter) dialogCounter.textContent = label;
 
       thumbs.forEach((btn, i) => {
-        const active = i === current;
-        btn.setAttribute('aria-current', String(active));
-        if (active && scrollThumb) {
-          btn.scrollIntoView({
-            behavior: reducedMotion.matches ? 'auto' : 'smooth',
-            inline: 'nearest',
-            block: 'nearest',
-          });
-        }
+        btn.setAttribute('aria-current', String(i === current));
       });
+      if (scrollThumb && !dialog!.open) scrollActiveThumb();
     }
 
     thumbs.forEach((btn, index) => {
@@ -211,21 +382,46 @@ const multiple = photos.length > 1;
       ?.addEventListener('click', () => show(current + 1, true));
     root
       .querySelector('[data-lightbox-prev]')
-      ?.addEventListener('click', () => show(current - 1, true));
+      ?.addEventListener('click', () => show(current - 1, false));
     root
       .querySelector('[data-lightbox-next]')
-      ?.addEventListener('click', () => show(current + 1, true));
+      ?.addEventListener('click', () => show(current + 1, false));
 
-    root
-      .querySelector('[data-open-lightbox]')
-      ?.addEventListener('click', () => {
-        applyPhoto(dialogImg, items[current]);
-        dialog.showModal();
-      });
+    stageTrigger.addEventListener('click', () => {
+      const item = items[current];
+      if (item.kind === 'video' && item.videoId) {
+        stopAllVideos();
+        stageVideoSlot.replaceChildren(
+          createYouTubeIframe(item.videoId, item.alt),
+        );
+        stageTrigger.hidden = true;
+        stageVideoSlot.hidden = false;
+        return;
+      }
+      stopAllVideos();
+      syncLightbox(item);
+      dialog.showModal();
+    });
+
+    dialogPlayBtn.addEventListener('click', () => {
+      const item = items[current];
+      if (item.kind !== 'video' || !item.videoId) return;
+      stopAllVideos();
+      dialogPlayBtn.hidden = true;
+      dialogVideoSlot.replaceChildren(
+        createYouTubeIframe(item.videoId, item.alt),
+      );
+      dialogVideoSlot.hidden = false;
+    });
 
     root
       .querySelector('[data-close]')
       ?.addEventListener('click', () => dialog.close());
+
+    dialog.addEventListener('close', () => {
+      stopVideos();
+      if (thumbs.length) scrollActiveThumb();
+    });
 
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
@@ -235,10 +431,10 @@ const multiple = photos.length > 1;
       if (items.length < 2) return;
       if (event.key === 'ArrowRight') {
         event.preventDefault();
-        show(current + 1, true);
+        show(current + 1, false);
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        show(current - 1, true);
+        show(current - 1, false);
       }
     });
   }
@@ -252,6 +448,7 @@ const multiple = photos.length > 1;
     position: relative;
   }
   .stage-trigger {
+    position: relative;
     display: block;
     width: 100%;
     padding: 0;
@@ -260,6 +457,12 @@ const multiple = photos.length > 1;
     overflow: hidden;
     cursor: zoom-in;
     transition: border-color 0.25s;
+  }
+  .stage-trigger.is-video {
+    cursor: pointer;
+  }
+  .stage-trigger[hidden] {
+    display: none;
   }
   .stage-trigger:is(:hover, :focus-visible) {
     border-color: var(--border);
@@ -277,9 +480,41 @@ const multiple = photos.length > 1;
       transform: scale(1.02);
     }
   }
+  .stage-video-slot {
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--line);
+    background: #000;
+  }
+  .stage-video-slot[hidden] {
+    display: none;
+  }
+  .stage-video-slot :global(iframe),
+  .lightbox-video-slot :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .play-badge {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 52px;
+    height: 52px;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+  .play-badge[hidden] {
+    display: none;
+  }
+  .stage-trigger:is(:hover, :focus-visible) .play-badge,
+  .lightbox-video-trigger:is(:hover, :focus-visible) .play-badge {
+    opacity: 1;
+  }
   .nav {
     position: absolute;
     top: 50%;
+    z-index: 2;
     transform: translateY(-50%);
   }
   .prev {
@@ -292,6 +527,7 @@ const multiple = photos.length > 1;
     position: absolute;
     right: 12px;
     bottom: 12px;
+    z-index: 2;
     padding: 2px 8px;
     font-size: 0.8rem;
     background: var(--paper);
@@ -303,7 +539,9 @@ const multiple = photos.length > 1;
   .strip {
     display: flex;
     gap: 12px;
-    margin-top: 12px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
@@ -312,9 +550,14 @@ const multiple = photos.length > 1;
   .strip::-webkit-scrollbar {
     display: none;
   }
-  .thumb {
+  .strip li {
     flex: 0 0 calc((100% - 24px) / 3);
     scroll-snap-align: start;
+  }
+  .thumb {
+    position: relative;
+    display: block;
+    width: 100%;
     padding: 0;
     border: 1px solid var(--line);
     background: var(--placeholder);
@@ -341,23 +584,63 @@ const multiple = photos.length > 1;
     aspect-ratio: 4 / 3;
     object-fit: cover;
   }
+  .thumb-video-badge {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    opacity: 0.9;
+    pointer-events: none;
+  }
   .lightbox {
     max-width: min(92vw, 1100px);
     max-height: 90svh;
-    overflow: visible;
+    overflow: hidden;
   }
   .lightbox-frame {
     position: relative;
     display: grid;
     place-items: center;
   }
-  .lightbox-frame img {
+  .lightbox-frame > img {
     display: block;
-    max-width: min(92vw, 1100px);
+    max-width: 100%;
     max-height: 86svh;
     width: auto;
     height: auto;
     object-fit: contain;
+  }
+  .lightbox-frame > img[hidden] {
+    display: none;
+  }
+  .lightbox-video-trigger,
+  .lightbox-video-slot {
+    width: min(88vw, 960px);
+    aspect-ratio: 16 / 9;
+    max-height: 86svh;
+    background: #000;
+  }
+  .lightbox-video-trigger {
+    position: relative;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+  }
+  .lightbox-video-trigger img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .lightbox-video-trigger[hidden],
+  .lightbox-video-slot[hidden] {
+    display: none;
   }
   .lightbox-close {
     position: absolute;
