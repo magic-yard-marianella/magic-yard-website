@@ -28,6 +28,9 @@ for attempt in 1 2 3; do
     -f state=success -f context=validated
 
   if git push "$remote" HEAD:refs/heads/main; then
+    # Σβήνει το branch, εκτός αν ανέβηκε κάτι νεότερο στο μεταξύ.
+    git push --quiet --force-with-lease="$GITHUB_REF:$GITHUB_SHA" "$remote" ":$GITHUB_REF" ||
+      echo "Το $GITHUB_REF δεν σβήστηκε"
     exit 0
   fi
 
