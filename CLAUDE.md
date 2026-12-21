@@ -84,8 +84,7 @@ looks wrong, carry on.
 
 ## Working with her son
 
-He is a developer, but probably new to Astro and to front-end work. When something
-new comes up, explain what it is and why it matters before you build on it. When
+He is a developer. When a choice matters, explain it before you build on it. When
 he asks how something could be done, propose it first and wait for his answer
 before you edit.
 
