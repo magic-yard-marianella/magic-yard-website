@@ -25,7 +25,7 @@ const featuredDogs = availableDogs.slice(0, 6);
       <p>About description</p>
     </div>
   </section>
-  <section class="container section available" id="available">
+  <section class="container available" id="available">
     <div class="section-heading">
       <div>
         <h2>Ψάχνουν σπίτι</h2>
@@ -36,13 +36,17 @@ const featuredDogs = availableDogs.slice(0, 6);
         <ArrowRight size={16} stroke-width={1.5} aria-hidden="true" />
       </a>
     </div>
-    <div class="grid">
-      {featuredDogs.map((dog) => (
-        <DogCard dog={dog} />
-      ))}
-    </div>
+    {featuredDogs.length > 0 ? (
+      <div class="grid">
+        {featuredDogs.map((dog) => (
+          <DogCard dog={dog} />
+        ))}
+      </div>
+    ) : (
+      <p>Δεν υπάρχουν σκύλοι προς υιοθεσία αυτή τη στιγμή.</p>
+    )}
   </section>
-  <section class="container section info" id="contact">
+  <section class="container info" id="contact">
     <div>
       <h2>Επικοινωνία</h2>
       <p>Contact details</p>
@@ -83,6 +87,16 @@ const featuredDogs = availableDogs.slice(0, 6);
     margin-top: 12px;
   }
   /* Only the hero locks to the first viewport; later sections size to their content. */
+  .section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 26px;
+  }
+  .section-heading p {
+    margin-top: 8px;
+  }
   .available {
     border-top: 1px solid var(--line);
     padding-block: 88px;
@@ -102,11 +116,14 @@ const featuredDogs = availableDogs.slice(0, 6);
     .hero,
     .info {
       grid-template-columns: 1fr;
-      gap: 24px;
     }
     .hero {
       row-gap: 36px;
       padding-block: 32px 56px;
+    }
+    .section-heading {
+      align-items: start;
+      flex-wrap: wrap;
     }
     .available {
       padding-block: 56px;

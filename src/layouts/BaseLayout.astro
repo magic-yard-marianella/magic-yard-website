@@ -20,20 +20,22 @@ const onDogs = Astro.url.pathname.startsWith(sitePath('dogs/'));
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <script is:inline>
-      const root = document.documentElement;
-      let theme;
-      try {
-        theme = localStorage.getItem('theme');
-      } catch {}
-      root.dataset.theme =
-        theme === 'light' || theme === 'dark'
-          ? theme
-          : matchMedia('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light';
-      window.addEventListener('pagereveal', (event) => {
-        if (event.viewTransition) root.dataset.navigating = '';
-      });
+      {
+        const root = document.documentElement;
+        let theme;
+        try {
+          theme = localStorage.getItem('theme');
+        } catch {}
+        root.dataset.theme =
+          theme === 'light' || theme === 'dark'
+            ? theme
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        window.addEventListener('pagereveal', (event) => {
+          if (event.viewTransition) root.dataset.navigating = '';
+        });
+      }
     </script>
   </head>
   <body>
@@ -72,8 +74,7 @@ const onDogs = Astro.url.pathname.startsWith(sitePath('dogs/'));
   header {
     border-bottom: 1px solid var(--line);
   }
-  .header-content,
-  .footer-content {
+  .header-content {
     min-height: 76px;
     display: flex;
     align-items: center;
@@ -105,12 +106,14 @@ const onDogs = Astro.url.pathname.startsWith(sitePath('dogs/'));
   }
   .footer-content {
     min-height: 56px;
+    display: flex;
+    align-items: center;
     font-size: 0.86rem;
   }
   .footer-content span {
     color: var(--muted);
   }
-  @media (max-width: 600px) {
+  @media (max-width: 599px) {
     .header-content,
     .footer-content {
       flex-wrap: wrap;
