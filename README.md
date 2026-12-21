@@ -21,7 +21,7 @@ npm run format   # format the code
 
 Push a branch to publish it. GitHub merges it with `main`, runs the build and,
 if that passes, publishes the result and deletes the branch. If it fails, `main`
-stays as it was and an issue is opened.
+stays as it was.
 
 GitHub doesn't let the workflow merge changes to `.github/workflows/`. Once the
 branch has passed its checks, run `git push origin HEAD:main` and delete it.

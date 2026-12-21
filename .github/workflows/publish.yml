@@ -1,4 +1,4 @@
-# Push to any branch -> check -> merge into main -> deploy. A failure opens an issue.
+# Push to any branch -> check -> merge into main -> deploy.
 # A push made with GITHUB_TOKEN doesn't start workflows, but workflow_dispatch does.
 # The deploy therefore always runs from main, as the github-pages environment requires.
 name: Publish
@@ -74,20 +74,3 @@ jobs:
           path: dist
       - id: deployment
         uses: actions/deploy-pages@v5
-
-  notify:
-    needs: [merge, deploy]
-    if: failure()
-    runs-on: ubuntu-latest
-    permissions:
-      issues: write
-    steps:
-      - name: Open an issue
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ github.ref_name }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/issues" \
-            -f title="A change was not published ($BRANCH)" \
-            -f body="See what failed: $RUN_URL"

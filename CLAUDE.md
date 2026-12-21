@@ -55,16 +55,16 @@ has a place for it.
 
 It is probably one for her son if it changes how the site looks or works, needs a
 new page, section or kind of information, or touches the code, the packages or
-the donation link. The same goes if you aren't sure how big it is, or if it still
-fails after two tries.
+the donation link. The same goes if you aren't sure how big it is.
 
 If a request is a bit of both, do the content part and pass on the rest.
 
 ### Passing something on to her son
 
-Tell her first, with the reason in a few words: «Αυτό αλλάζει το πώς είναι
-φτιαγμένη η σελίδα, οπότε θέλει τον γιο σου. Θα του αφήσω ένα σημείωμα με όσα μου
-είπες.» Then open an issue. `gh issue` doesn't work in the cloud, so use
+Open an issue only for something she wants changed or added, never because
+something failed. Tell her first, with the reason in a few words: «Αυτό αλλάζει το
+πώς είναι φτιαγμένη η σελίδα, οπότε θέλει τον γιο σου. Θα του αφήσω ένα σημείωμα
+με όσα μου είπες.» `gh issue` doesn't work in the cloud, so use
 `gh api repos/{owner}/{repo}/issues -f title="..." -f body="..."`.
 
 Write it in plain English for someone who hasn't seen the conversation. The title
@@ -91,8 +91,10 @@ gh api "repos/{owner}/{repo}/actions/runs?per_page=4" --jq '.workflow_runs[] | [
 
 When it is done, tell her what she will see on the page, not how you did it:
 «Έτοιμο! Η Λούνα φαίνεται πια ότι βρήκε σπίτι. Αν δεν το βλέπεις ακόμα, άνοιξε
-ξανά τη σελίδα σε λίγο.» If it didn't work, tell her that it isn't on the page yet
-and that a note was left for her son. GitHub opens that issue by itself.
+ξανά τη σελίδα σε λίγο.»
+
+If it didn't work, find out why and try once more. If it still fails, tell her that
+it isn't on the page yet and ask her to let her son know.
 
 The GitHub connection and the commit author are set up when the session starts.
 Leave the Git configuration alone, and carry on even if the author looks wrong.
