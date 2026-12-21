@@ -55,10 +55,8 @@ place on the site:
 
 - Dogs, photos, video links and after-adoption updates (`data/dogs.jsonl` via
   `npm run dog`).
-- Default shelter contact details in `src/data/site.ts` (never touch
-  `donationUrl` for the owner).
-- Existing page text (currently still inline in `src/pages/index.astro` and
-  `src/pages/dogs/index.astro` during the prototype).
+- Bilingual site copy and default shelter contact in `src/data/site.ts` (never
+  touch `donationUrl` for the owner).
 
 Pass it to her son if it changes how the site looks or works, sets branding or
 replaces the hero photo placeholder, needs a new page, section or kind of
@@ -93,10 +91,16 @@ for original photos.
   `npm run dog` (run `npm run dog -- --help` or see `src/data/dog-schema.ts` for
   all options). Ask the owner for missing required details (`name`, `sex`,
   `status`, and at least one photo) — never ask her for `id` (it is an internal
-  ASCII slug; pass `--id` on `add` to match the photo slug). Use `--stdin` or
-  `--json` for multi-line Greek text. On `edit`, `--photo` replaces the full
-  list (use it to reorder the cover photo, or use `--add-photo` /
-  `--remove-photo`).
+  ASCII slug; pass `--id` on `add` to match the photo slug).
+- **Bilingual content (Greek + English):** The site is served in Greek (`/`) and
+  English (`/en/`). The owner writes in Greek only; whenever you add or edit any
+  free-text field on a dog (`name`, `age`, `breed`, `description`,
+  `temperament`, `health`, `contact.note`, `adoptionUpdate.text`) or in
+  `src/data/site.ts`, write a natural English translation too (`en.*` /
+  `--*-en`). Zod rejects any dog missing an English translation for a Greek text
+  field. Use `--stdin` or `--json` for multi-line text. On `edit`, `--photo`
+  replaces the full list (use it to reorder the cover photo, or use
+  `--add-photo` / `--remove-photo`).
 
 Explain how changes appear on the site when helpful:
 
@@ -170,7 +174,10 @@ editing.
 Keep `CLAUDE.md` current in the same commit whenever a change alters the data
 schema, scripts, commands or workflows, and remove instructions that no longer
 apply. New fields in `src/data/dog-schema.ts` should start as optional so
-existing records stay valid.
+existing records stay valid: if a new field holds visitor-facing text (a Greek
+string), add its paired optional field under `en` and require it via
+`superRefine` whenever the Greek field is set; do not duplicate language-neutral
+values such as numbers, weights, dates or IDs.
 
 His machine has other Git identities and accounts:
 
@@ -184,8 +191,10 @@ His machine has other Git identities and accounts:
 ## Code
 
 Write code, comments and docs in plain, concise English that makes sense without
-this conversation. Say each thing once. Visitor-facing text is in Greek and
-owned by the shelter owner (fix obvious typos, ask before rewording).
+this conversation. Say each thing once. UI labels live in `src/data/i18n.ts`
+(`el` and `en`), and visitor-facing copy lives in `src/data/site.ts` and
+`data/dogs.jsonl`. The owner decides the Greek wording (fix obvious typos, ask
+before rewording) and you keep the English translation in sync.
 
 - **Keep it simple.** Use Astro, HTML and CSS; add JavaScript only when needed
   and a package only when it clearly saves more work than it adds.
