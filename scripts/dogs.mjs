@@ -35,6 +35,7 @@ const UNSETTABLE_FIELDS = new Set([
   'temperament',
   'health',
   'videos',
+  'contact',
   'adoptionUpdate',
 ]);
 
@@ -119,6 +120,13 @@ export async function editDog(id, patch, options = {}, dataDir) {
   const current = structuredClone(dogs[index]);
   const updated = { ...current, ...patch, id: current.id };
 
+  if (patch.contact !== undefined) {
+    updated.contact = {
+      ...(current.contact ?? {}),
+      ...patch.contact,
+    };
+  }
+
   if (patch.adoptionUpdate !== undefined) {
     updated.adoptionUpdate = {
       ...(current.adoptionUpdate ?? { photos: [] }),
@@ -168,6 +176,15 @@ export async function editDog(id, patch, options = {}, dataDir) {
     } else {
       delete updated[field];
     }
+  }
+
+  if (
+    updated.contact &&
+    !updated.contact.note &&
+    !updated.contact.phone &&
+    !updated.contact.email
+  ) {
+    delete updated.contact;
   }
 
   if (
@@ -231,6 +248,7 @@ function usage() {
     'Optional fields:',
     '  --age <text> --size small|medium|large --breed <text> --description <text>',
     '  --temperament <text> --health <text> --photo <path> --video <id|url>',
+    '  --contact-note <text> --contact-phone <phone> --contact-email <email>',
     '  --update-text <text> --update-photo <path>',
   ].join('\n');
 }
@@ -275,6 +293,9 @@ async function parseFlags(args) {
     'description',
     'temperament',
     'health',
+    'contact-note',
+    'contact-phone',
+    'contact-email',
     'update-text',
   ]);
 
@@ -331,6 +352,9 @@ async function parseFlags(args) {
   for (const [key, value] of Object.entries(scalar)) {
     if (key === 'update-text') {
       patch.adoptionUpdate = { ...(patch.adoptionUpdate ?? {}), text: value };
+    } else if (key.startsWith('contact-')) {
+      const subKey = key.slice('contact-'.length);
+      patch.contact = { ...(patch.contact ?? {}), [subKey]: value };
     } else {
       patch[key] = value;
     }

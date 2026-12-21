@@ -98,14 +98,27 @@ by hand — always use `npm run dog`:
 
 - `npm run dog -- list [--status available|pending|adopted]` and `get <id>`
 - `npm run dog -- add --name "..." --sex male|female --status available|pending|adopted --photo ./photos/<file>.webp` (accepts `--json` or `--stdin` for multi-line Greek text; generates a slug `id` if omitted)
-- `npm run dog -- edit <id> ...` (updates fields, or uses `--add-photo`, `--remove-photo`, `--add-video`, `--remove-video`, `--update-text`, `--add-update-photo`, `--unset <field>`)
+- `npm run dog -- edit <id> ...` (updates fields, or uses `--add-photo`, `--remove-photo`, `--add-video`, `--remove-video`, `--contact-note`, `--contact-phone`, `--contact-email`, `--update-text`, `--add-update-photo`, `--unset <field>`)
 - `npm run dog -- remove <id>` and `validate`
 
 Required fields: `id`, `name`, `sex` (`male` | `female`), `status` (`available`
 | `pending` | `adopted`), and at least one processed WebP photo in `photos`.
 Optional fields: `age`, `size` (`small` | `medium` | `large`), `breed`,
 `description`, `temperament`, `health`, `videos` (YouTube ID or URL — the CLI
-extracts the ID), and `adoptionUpdate` (`text`, `photos`).
+extracts the ID), `contact` (`note`, `phone`, `email` — overrides the default
+shelter contact in `src/data/site.ts`), and `adoptionUpdate` (`text`, `photos`).
+
+Explain how changes show up on the site when helpful:
+
+- The first photo in `photos` is the card cover; extra photos appear in the
+  dog's gallery, where visitors can click to zoom in.
+- The home page shows up to six available dogs; `/dogs/` splits into «Ψάχνουν
+  σπίτι» and «Βρήκαν σπίτι». Marking a dog `adopted` moves it to «Βρήκαν σπίτι»
+  and hides the adoption contact button — mention that she can also add an
+  after-adoption update or photos (`adoptionUpdate`).
+- Clicking «Επικοινωνία για υιοθεσία» opens a pop-up with the shelter's default
+  contact from `src/data/site.ts`, or a dog-specific `contact` if someone else
+  is handling that dog.
 
 ### Videos
 

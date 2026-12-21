@@ -4,7 +4,7 @@ import DogCard from '../components/DogCard.astro';
 import DonationLink from '../components/DonationLink.astro';
 import { availableDogs } from '../data/dogs';
 import { ArrowRight } from '@lucide/astro';
-import { sitePath } from '../data/site';
+import { site, sitePath } from '../data/site';
 
 // Keep the home preview compact (up to two rows on desktop); /dogs/ shows everyone.
 const featuredDogs = availableDogs.slice(0, 6);
@@ -49,8 +49,26 @@ const featuredDogs = availableDogs.slice(0, 6);
   <section class="container info" id="contact">
     <div>
       <h2>Επικοινωνία</h2>
-      <p>Contact details</p>
-      <p>Contact links</p>
+      {site.contact.note && <p>{site.contact.note}</p>}
+      {site.contact.phone || site.contact.email ? (
+        <p class="contact-links">
+          {site.contact.phone && (
+            <a
+              class="text-link"
+              href={`tel:${site.contact.phone.replace(/\s+/g, '')}`}
+            >
+              {site.contact.phone}
+            </a>
+          )}
+          {site.contact.email && (
+            <a class="text-link" href={`mailto:${site.contact.email}`}>
+              {site.contact.email}
+            </a>
+          )}
+        </p>
+      ) : (
+        <p>Contact links</p>
+      )}
     </div>
     <div id="donate">
       <h2>Δωρεά</h2>
@@ -111,6 +129,11 @@ const featuredDogs = availableDogs.slice(0, 6);
   }
   .info p {
     margin-block: 12px;
+  }
+  .contact-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
   }
   @media (max-width: 899px) {
     .hero,

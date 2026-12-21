@@ -1,5 +1,10 @@
 export const site = {
   donationUrl: '',
+  contact: {
+    note: 'Contact details',
+    phone: '',
+    email: '',
+  },
 };
 
 export function sitePath(path = '') {

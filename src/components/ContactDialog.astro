@@ -1,0 +1,171 @@
+---
+import { X } from '@lucide/astro';
+import type { Dog } from '../data/dogs';
+import { site } from '../data/site';
+
+interface Props {
+  dogName: string;
+  contact?: Dog['contact'];
+}
+
+const { dogName, contact } = Astro.props;
+const info = contact ?? site.contact;
+const phoneHref = info.phone ? `tel:${info.phone.replace(/\s+/g, '')}` : '';
+const emailHref = info.email
+  ? `mailto:${info.email}?subject=${encodeURIComponent(`Ενδιαφέρον υιοθεσίας: ${dogName}`)}`
+  : '';
+const hasLinks = Boolean(phoneHref || emailHref);
+---
+
+<div class="contact-action" data-contact-wrapper>
+  <button type="button" class="button" data-open-contact>
+    Επικοινωνία για υιοθεσία
+  </button>
+
+  <dialog
+    class="contact-dialog"
+    aria-labelledby="contact-dialog-title"
+    data-contact-dialog
+  >
+    <div class="dialog-body">
+      <div class="dialog-header">
+        <h2 id="contact-dialog-title">Επικοινωνία για {dogName}</h2>
+        <button
+          type="button"
+          class="dialog-close"
+          aria-label="Κλείσιμο"
+          data-close-contact
+        >
+          <X size={18} stroke-width={1.75} aria-hidden="true" />
+        </button>
+      </div>
+      {info.note && <p class="dialog-note">{info.note}</p>}
+      {hasLinks ? (
+        <dl class="dialog-links">
+          {phoneHref && (
+            <div>
+              <dt>Τηλέφωνο</dt>
+              <dd>
+                <a class="text-link" href={phoneHref}>
+                  {info.phone}
+                </a>
+              </dd>
+            </div>
+          )}
+          {emailHref && (
+            <div>
+              <dt>Email</dt>
+              <dd>
+                <a class="text-link" href={emailHref}>
+                  {info.email}
+                </a>
+              </dd>
+            </div>
+          )}
+        </dl>
+      ) : (
+        <p class="dialog-placeholder">Contact links</p>
+      )}
+    </div>
+  </dialog>
+</div>
+
+<script is:inline>
+  (() => {
+    for (const wrapper of document.querySelectorAll('[data-contact-wrapper]')) {
+      if (wrapper.dataset.ready) continue;
+      wrapper.dataset.ready = '1';
+
+      const dialog = wrapper.querySelector('[data-contact-dialog]');
+      wrapper
+        .querySelector('[data-open-contact]')
+        ?.addEventListener('click', () => dialog.showModal());
+      wrapper
+        .querySelector('[data-close-contact]')
+        ?.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    }
+  })();
+</script>
+
+<style>
+  .contact-action {
+    margin-top: 8px;
+  }
+  .contact-dialog {
+    width: min(440px, calc(100vw - 32px));
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .contact-dialog::backdrop {
+    background: rgb(0 0 0 / 0.65);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .dialog-body {
+    padding: 24px;
+  }
+  .dialog-header {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .dialog-header h2 {
+    font-size: 1.35rem;
+  }
+  .dialog-close {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .dialog-close:is(:hover, :focus-visible) {
+    border-color: var(--ink);
+  }
+  .dialog-note {
+    margin-top: 14px;
+  }
+  .dialog-placeholder {
+    margin-top: 12px;
+  }
+  .dialog-links {
+    display: grid;
+    gap: 14px;
+    margin: 20px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .dialog-links dt {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .dialog-links dd {
+    margin: 4px 0 0;
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .contact-dialog[open] {
+      animation: dialog-in 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .contact-dialog[open]::backdrop {
+      animation: appear 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
+</style>

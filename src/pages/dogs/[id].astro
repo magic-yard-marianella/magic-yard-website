@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ContactDialog from '../../components/ContactDialog.astro';
 import PhotoGallery from '../../components/PhotoGallery.astro';
 import {
   SEX_LABELS,
@@ -65,11 +66,7 @@ const facts = [
             <p>{dog.health}</p>
           </>
         )}
-        {!adopted && (
-          <a class="button" href={sitePath('#contact')}>
-            Επικοινωνία για υιοθεσία
-          </a>
-        )}
+        {!adopted && <ContactDialog dogName={dog.name} contact={dog.contact} />}
       </div>
     </div>
     {dog.videos.length > 0 && (

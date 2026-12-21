@@ -43,6 +43,12 @@ export const adoptionUpdateSchema = z.strictObject({
   photos: z.array(photoPathSchema).default([]),
 });
 
+export const contactSchema = z.strictObject({
+  note: nonEmptyText.optional(),
+  phone: nonEmptyText.optional(),
+  email: z.email().optional(),
+});
+
 export const dogSchema = z.strictObject({
   id: z
     .string()
@@ -63,6 +69,7 @@ export const dogSchema = z.strictObject({
   temperament: nonEmptyText.optional(),
   health: nonEmptyText.optional(),
   videos: z.array(youtubeIdSchema).default([]),
+  contact: contactSchema.optional(),
   adoptionUpdate: adoptionUpdateSchema.optional(),
 });
 
@@ -215,6 +222,14 @@ export function serializeDog(dog: Dog): string {
   if (dog.temperament !== undefined) out.temperament = dog.temperament;
   if (dog.health !== undefined) out.health = dog.health;
   if (dog.videos.length > 0) out.videos = dog.videos;
+
+  if (dog.contact) {
+    const contact: Record<string, unknown> = {};
+    if (dog.contact.note !== undefined) contact.note = dog.contact.note;
+    if (dog.contact.phone !== undefined) contact.phone = dog.contact.phone;
+    if (dog.contact.email !== undefined) contact.email = dog.contact.email;
+    if (Object.keys(contact).length > 0) out.contact = contact;
+  }
 
   if (dog.adoptionUpdate) {
     const update: Record<string, unknown> = {};
