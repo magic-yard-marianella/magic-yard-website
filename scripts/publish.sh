@@ -41,6 +41,7 @@ for attempt in 1 2 3; do
     -f state=success -f context=validated
 
   if git push "$remote" HEAD:refs/heads/main; then
+    GH_TOKEN=$token gh workflow run publish.yml --ref main --repo "$GITHUB_REPOSITORY"
     # Delete the branch, unless something newer was pushed to it in the meantime.
     git push --quiet --force-with-lease="$GITHUB_REF:$GITHUB_SHA" "$remote" ":$GITHUB_REF" ||
       echo "$GITHUB_REF was not deleted"

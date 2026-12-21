@@ -33,14 +33,10 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - name: Validate and merge into main
+      - name: Validate, merge into main and start the deploy
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/publish.sh
-      - name: Start the deploy
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run publish.yml --ref main --repo "$GITHUB_REPOSITORY"
 
   deploy:
     if: github.ref == 'refs/heads/main'
