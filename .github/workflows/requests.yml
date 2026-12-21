@@ -1,0 +1,23 @@
+# Ειδοποίηση όταν ανοίγει issue από τον λογαριασμό του repo (π.χ. από συνεδρία του Claude).
+# Issues από ξένους δεν στέλνουν ειδοποίηση.
+name: Requests
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.issue.author_association == 'OWNER' || github.event.issue.user.type == 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          NOTIFY_URL: ${{ secrets.NOTIFY_URL }}
+          TITLE: ${{ github.event.issue.title }}
+          URL: ${{ github.event.issue.html_url }}
+        run: |
+          if [ -n "$NOTIFY_URL" ]; then
+            curl -fsS --retry 3 --data-raw "$TITLE $URL" "$NOTIFY_URL"
+          fi

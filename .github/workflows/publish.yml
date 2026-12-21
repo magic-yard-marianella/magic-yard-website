@@ -1,0 +1,101 @@
+# Push σε claude/** -> έλεγχος -> merge στο main -> deploy. Αν κάτι αποτύχει, ειδοποίηση.
+# Το push που κάνει το GITHUB_TOKEN στο main δεν ξεκινά workflows, το workflow_dispatch όμως ναι.
+# Έτσι το deploy τρέχει πάντα από το main, όπως απαιτεί το environment github-pages.
+name: Publish
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  NODE_VERSION: 24
+
+jobs:
+  merge:
+    if: startsWith(github.ref, 'refs/heads/claude/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      statuses: write
+      actions: write
+    concurrency:
+      group: merge-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Validate and merge into main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish.sh
+      - name: Start the deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publish.yml --ref main --repo "$GITHUB_REPOSITORY"
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # Χτίζει πάντα το τρέχον main, οπότε δεν πειράζει αν ένα deploy σε αναμονή αντικατασταθεί.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: npm ci
+      - run: npm run build
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  notify:
+    needs: [merge, deploy]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue and send a push notification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTIFY_URL: ${{ secrets.NOTIFY_URL }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -n "$NOTIFY_URL" ]; then
+            curl -fsS --retry 3 -d "Η αλλαγή δεν δημοσιεύτηκε: $RUN_URL" "$NOTIFY_URL" || echo "::warning::push notification failed"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues" \
+            -f title="Η αλλαγή δεν δημοσιεύτηκε ($BRANCH)" \
+            -f body="Δείτε τι απέτυχε: $RUN_URL"
