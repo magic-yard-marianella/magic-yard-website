@@ -115,7 +115,8 @@ Explain how changes show up on the site when helpful:
 - The home page shows up to six available dogs; `/dogs/` splits into «Ψάχνουν
   σπίτι» and «Βρήκαν σπίτι». Marking a dog `adopted` moves it to «Βρήκαν σπίτι»
   and hides the adoption contact button — mention that she can also add an
-  after-adoption update or photos (`adoptionUpdate`).
+  after-adoption update or photos (`adoptionUpdate`, processed with
+  `npm run photo -- <id>-update <files>`).
 - Clicking «Επικοινωνία για υιοθεσία» opens a pop-up with the shelter's default
   contact from `src/data/site.ts`, or a dog-specific `contact` if someone else
   is handling that dog.
@@ -220,8 +221,11 @@ obvious typos, but ask her before you reword it.
 - **Name things clearly.** Components use `PascalCase` and describe what they show.
   If a component takes input, describe it with a `Props` interface.
 - Use Lucide's Astro components for interface icons.
-- **Keep styles close.** Styles usually belong in the component they style. Colours,
-  fonts and spacing that the whole site shares go in one global stylesheet.
+- **Keep styles close, share the system.** Component-specific styles belong in
+  the component. Shared colours, typography, layout rhythm (`.container`,
+  `.section`, `--section-space`, `.grid`), controls (`.button`, `.text-link`,
+  `.icon-button`), dialogs, breakpoints (`899px`, `599px`) and motion live in
+  `src/styles/global.css` so every screen stays consistent.
 - **Keep content out of the code.** Text and data that the owner may want to change
   belong in data files.
 - **Build for everyone.** Use the HTML element that fits the meaning, describe
