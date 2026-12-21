@@ -27,9 +27,8 @@ owner. If it matters and you can't tell, ask.
 Reply in the language the user writes in, Greek or English, and keep it plain and
 short.
 
-Say what is happening as you go. A change isn't on the page right away: it has to
-be checked and published first, which usually takes a minute or two. Say so before
-you start waiting, so that nobody thinks it failed, and again when it is done.
+Say what is happening as you go: what is ready, what is still waiting to be
+published, and that publishing usually takes a minute or two.
 
 ## Working with the owner
 
@@ -78,12 +77,20 @@ He isn't notified about issues, so once the note is there, ask her to let him kn
 «Του άφησα το σημείωμα. Πες του κι εσύ να το δει, όταν μιλήσετε.» If you couldn't
 open it, say so and ask her to tell him what she wants herself.
 
-### After a change
+### Publishing her changes
 
-Tell her that it is on its way: «Την έστειλα! Θέλει ένα-δυο λεπτά για να φανεί στη
-σελίδα. Περιμένω να δω ότι ανέβηκε και σου λέω.» Then follow it on GitHub. A `push`
-run checks the change, and then a `workflow_dispatch` run publishes it, so wait for
-both:
+Commit each change as you finish it, but don't push it yet. Tell her that it is
+ready and that you are keeping it until she wants it on the page: «Το ετοίμασα.
+Θέλεις να αλλάξουμε κάτι άλλο ή να τα ανεβάσω στη σελίδα;»
+
+Push when she says so, in whatever words she uses, such as «ανέβασέ τα» or «αυτά
+ήταν». If it isn't clear, ask. If she seems to be finishing and something is still
+waiting, remind her, because changes that aren't pushed can be lost when the
+conversation ends.
+
+After you push, tell her that it takes a minute or two and that you will let her
+know. Then follow it on GitHub. A `push` run checks the changes, and then a
+`workflow_dispatch` run publishes them, so wait for both:
 
 ```bash
 gh api "repos/{owner}/{repo}/actions/runs?per_page=4" --jq '.workflow_runs[] | [.event, .head_branch, .status, .conclusion, .created_at]'
@@ -142,9 +149,12 @@ obvious typos, but ask her before you reword it.
 
 ## Publishing
 
+Commit as you work, and push only when the user asks you to. Every push publishes
+the site, so let finished changes gather and push them together.
+
 When you push a branch, whatever its name, GitHub checks it, merges it into
-`main`, publishes it and deletes the branch. Push only what is ready to be seen.
-There is no need for a pull request, and `main` doesn't accept unchecked commits.
+`main`, publishes it and deletes the branch. There is no need for a pull request,
+and `main` doesn't accept unchecked commits.
 
 - Run `npm run format` and `npm run build` before you push.
 - If the push is rejected because something changed in the meantime, pull `main`
