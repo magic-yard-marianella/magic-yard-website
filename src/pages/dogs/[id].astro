@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PhotoGallery from '../../components/PhotoGallery.astro';
 import {
   SEX_LABELS,
   SIZE_LABELS,
@@ -15,11 +16,12 @@ export function getStaticPaths() {
 }
 const { dog } = Astro.props;
 const adopted = dog.status === 'adopted';
-const [mainPhoto, ...extraPhotos] = dog.photos.map(resolveDogPhoto);
+const photos = dog.photos.map(resolveDogPhoto);
 const updatePhotos = (dog.adoptionUpdate?.photos ?? []).map(resolveDogPhoto);
 const hasUpdate =
   adopted && Boolean(dog.adoptionUpdate?.text || updatePhotos.length > 0);
 const facts = [
+  { label: 'Κατάσταση', value: STATUS_LABELS[dog.status] },
   { label: 'Φύλο', value: SEX_LABELS[dog.sex] },
   dog.age ? { label: 'Ηλικία', value: dog.age } : null,
   dog.size ? { label: 'Μέγεθος', value: SIZE_LABELS[dog.size] } : null,
@@ -29,37 +31,13 @@ const facts = [
 
 <BaseLayout title={dog.name}>
   <div class="container section">
-    <a class="text-link" href={sitePath('dogs/')}>
+    <a class="text-link" href={sitePath(adopted ? 'dogs/#adopted' : 'dogs/')}>
       <ArrowLeft size={16} stroke-width={1.5} aria-hidden="true" /> Όλοι οι
       σκύλοι
     </a>
     <div class="profile">
-      <div class="gallery">
-        <img
-          class="main-photo"
-          src={mainPhoto.src}
-          width={mainPhoto.width}
-          height={mainPhoto.height}
-          alt={dog.name}
-          decoding="async"
-        />
-        {extraPhotos.length > 0 && (
-          <div class="thumbnails">
-            {extraPhotos.map((photo, index) => (
-              <img
-                src={photo.src}
-                width={photo.width}
-                height={photo.height}
-                alt={`${dog.name} — φωτογραφία ${index + 2}`}
-                loading="lazy"
-                decoding="async"
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      <PhotoGallery photos={photos} name={dog.name} />
       <div class="copy">
-        <span class="status">{STATUS_LABELS[dog.status]}</span>
         <h1>{dog.name}</h1>
         <dl>
           {facts.map((fact) => (
@@ -95,7 +73,7 @@ const facts = [
       </div>
     </div>
     {dog.videos.length > 0 && (
-      <section class="section additional">
+      <section class="additional">
         <h2>Βίντεο</h2>
         <div class="videos">
           {dog.videos.map((videoId) => (
@@ -107,7 +85,7 @@ const facts = [
       </section>
     )}
     {hasUpdate && (
-      <section class="section additional">
+      <section class="additional">
         <h2>Μετά την υιοθεσία</h2>
         {dog.adoptionUpdate?.text && <p>{dog.adoptionUpdate.text}</p>}
         {updatePhotos.length > 0 && (
@@ -135,8 +113,6 @@ const facts = [
     gap: 48px;
     margin-top: 24px;
   }
-  .main-photo,
-  .thumbnails img,
   .updates img {
     display: block;
     width: 100%;
@@ -145,19 +121,6 @@ const facts = [
     object-fit: cover;
     border: 1px solid var(--line);
     background: var(--placeholder);
-  }
-  .thumbnails {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 12px;
-  }
-  .status {
-    display: inline-block;
-    font-size: 0.85rem;
-    padding: 5px 9px;
-    border: 1px solid var(--border);
-    margin-bottom: 12px;
   }
   dl {
     margin-block: 24px;
@@ -183,6 +146,7 @@ const facts = [
   .additional {
     border-top: 1px solid var(--line);
     margin-top: 48px;
+    padding-top: 48px;
   }
   .additional p {
     margin-block: 8px;
