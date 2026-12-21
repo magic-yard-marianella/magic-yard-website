@@ -27,6 +27,10 @@ when the site has changed since its last successful deployment. Documentation
 and maintenance scripts alone don't trigger a new deployment. If the build
 fails, `main` stays as it was.
 
+Changes to site files, content, dependencies or build configuration trigger a
+deployment. In the GitHub Actions run, the `plan` job explains when a deployment
+is skipped.
+
 Run the Publish workflow on `main` with the `force` input to redeploy manually.
 
 GitHub doesn't let the workflow merge changes to `.github/workflows/`. Once the
