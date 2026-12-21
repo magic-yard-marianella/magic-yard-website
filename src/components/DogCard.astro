@@ -1,21 +1,36 @@
 ---
-import type { Dog } from '../data/dogs';
+import {
+  STATUS_LABELS,
+  formatDogSummary,
+  resolveDogPhoto,
+  type Dog,
+} from '../data/dogs';
 import { sitePath } from '../data/site';
 
 interface Props {
   dog: Dog;
 }
 const { dog } = Astro.props;
+const cover = resolveDogPhoto(dog.photos[0]);
+const summary = formatDogSummary(dog);
 ---
 
 <a class="card" href={sitePath(`dogs/${dog.id}/`)}>
-  <div class="placeholder photo">Dog photo</div>
+  <img
+    class="photo"
+    src={cover.src}
+    width={cover.width}
+    height={cover.height}
+    alt={dog.name}
+    loading="lazy"
+    decoding="async"
+  />
   <div class="details">
     <div>
-      <h3>Dog name</h3>
-      <p>Sex, age, size</p>
+      <h3>{dog.name}</h3>
+      <p>{summary}</p>
     </div>
-    {dog.status === 'adopted' && <span>Υιοθετήθηκε</span>}
+    {dog.status !== 'available' && <span>{STATUS_LABELS[dog.status]}</span>}
   </div>
 </a>
 <style>
@@ -24,13 +39,19 @@ const { dog } = Astro.props;
     min-width: 0;
   }
   .photo {
+    display: block;
+    width: 100%;
+    height: auto;
     aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    background: var(--placeholder);
     transition:
-      background 0.25s,
+      opacity 0.25s,
       border-color 0.25s;
   }
   .card:hover .photo {
-    background: var(--placeholder-hover);
+    opacity: 0.88;
     border-color: var(--border);
   }
   .details {

@@ -8,14 +8,16 @@ import { availableDogs, adoptedDogs } from '../../data/dogs';
   <div class="container section intro">
     <h1>Σκύλοι</h1>
     <p>Page description</p>
-    <nav aria-label="Ενότητες σκύλων">
-      <a class="text-link" href="#available">
-        Προς υιοθεσία
-      </a>
-      <a class="text-link" href="#adopted">
-        Βρήκαν σπίτι
-      </a>
-    </nav>
+    {adoptedDogs.length > 0 && (
+      <nav aria-label="Ενότητες σκύλων">
+        <a class="text-link" href="#available">
+          Προς υιοθεσία
+        </a>
+        <a class="text-link" href="#adopted">
+          Βρήκαν σπίτι
+        </a>
+      </nav>
+    )}
   </div>
   <section class="container section listings" id="available">
     <div class="section-heading">
@@ -24,25 +26,31 @@ import { availableDogs, adoptedDogs } from '../../data/dogs';
         <p>Section description</p>
       </div>
     </div>
-    <div class="grid">
-      {availableDogs.map((dog) => (
-        <DogCard dog={dog} />
-      ))}
-    </div>
-  </section>
-  <section class="container section listings" id="adopted">
-    <div class="section-heading">
-      <div>
-        <h2>Βρήκαν σπίτι</h2>
-        <p>Section description</p>
+    {availableDogs.length > 0 ? (
+      <div class="grid">
+        {availableDogs.map((dog) => (
+          <DogCard dog={dog} />
+        ))}
       </div>
-    </div>
-    <div class="grid">
-      {adoptedDogs.map((dog) => (
-        <DogCard dog={dog} />
-      ))}
-    </div>
+    ) : (
+      <p>Δεν υπάρχουν σκύλοι προς υιοθεσία αυτή τη στιγμή.</p>
+    )}
   </section>
+  {adoptedDogs.length > 0 && (
+    <section class="container section listings" id="adopted">
+      <div class="section-heading">
+        <div>
+          <h2>Βρήκαν σπίτι</h2>
+          <p>Section description</p>
+        </div>
+      </div>
+      <div class="grid">
+        {adoptedDogs.map((dog) => (
+          <DogCard dog={dog} />
+        ))}
+      </div>
+    </section>
+  )}
 </BaseLayout>
 <style>
   .intro p {

@@ -10,7 +10,8 @@ Use Node.js 22.23.4 or later.
 ```bash
 npm ci           # install the packages
 npm run dev      # local server at localhost:4321
-npm run build    # run the checks and build the site into dist/
+npm run build    # validate dog data, type-check and build into dist/
+npm run dog -- validate  # inspect or edit data/dogs.jsonl via scripts/dogs.mjs
 npm run format   # format the code
 ```
 

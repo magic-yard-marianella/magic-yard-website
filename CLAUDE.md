@@ -85,9 +85,26 @@ Google Drive is the shelter's archive for original photos. Use the existing
 - Keep the archive when a dog is adopted or removed from the page. A change to
   the page is not a request to delete or move files in Drive.
 
-Creating a folder does not create a listing on the page. Ask for the details
-needed for the listing when she wants to add the dog, and confirm which changes
-are ready for publication.
+Creating a folder does not create a listing on the page. Ask for any missing
+required details before adding a dog, and confirm which changes are ready for
+publication.
+
+### Dog records (`npm run dog`)
+
+Dog listings live in `data/dogs.jsonl`, validated by `src/data/dog-schema.ts`
+(Zod) during `npm run check` and `npm run build`. Never edit `data/dogs.jsonl`
+by hand — always use `npm run dog`:
+
+- `npm run dog -- list [--status available|pending|adopted]` and `get <id>`
+- `npm run dog -- add --name "..." --sex male|female --status available|pending|adopted --photo ./photos/<file>.webp` (accepts `--json` or `--stdin` for multi-line Greek text; generates a slug `id` if omitted)
+- `npm run dog -- edit <id> ...` (updates fields, or uses `--add-photo`, `--remove-photo`, `--add-video`, `--remove-video`, `--update-text`, `--add-update-photo`, `--unset <field>`)
+- `npm run dog -- remove <id>` and `validate`
+
+Required fields: `id`, `name`, `sex` (`male` | `female`), `status` (`available`
+| `pending` | `adopted`), and at least one processed WebP photo in `photos`.
+Optional fields: `age`, `size` (`small` | `medium` | `large`), `breed`,
+`description`, `temperament`, `health`, `videos` (YouTube ID or URL — the CLI
+extracts the ID), and `adoptionUpdate` (`text`, `photos`).
 
 ### Videos
 
@@ -154,6 +171,12 @@ Leave the Git configuration alone, and carry on even if the author looks wrong.
 
 When a choice matters, explain it before you build on it. When he asks how
 something could be done, propose it first and wait for his answer before you edit.
+
+Keep `CLAUDE.md` current as the project evolves: whenever a change alters the
+data schema, scripts, commands or workflows, update `CLAUDE.md` (and `README.md`
+for developer commands) in the same commit. Keep rules concise, say each thing
+once, and remove instructions that no longer apply. New fields in
+`src/data/dog-schema.ts` should start as optional so existing records stay valid.
 
 His machine may have Git identities and accounts that have nothing to do with this
 project:

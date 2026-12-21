@@ -25,7 +25,8 @@ if [ "${FORCE_DEPLOY:-false}" != true ]; then
       ':(exclude)README.md' ':(exclude)CLAUDE.md' ':(exclude).claude/**' \
       ':(exclude).prettierignore' ':(exclude).prettierrc.json' \
       ':(exclude).github/ruleset-main.json' \
-      ':(exclude)scripts/photo.mjs' ':(exclude)scripts/session-start.sh' \
+      ':(exclude)scripts/photo.mjs' ':(exclude)scripts/dogs.mjs' \
+      ':(exclude)scripts/session-start.sh' \
       ':(exclude)scripts/publish.sh' ':(exclude)scripts/needs-deploy.sh'; then
       echo 'The site has not changed since its last successful deployment.'
       echo 'needed=false' >> "$GITHUB_OUTPUT"

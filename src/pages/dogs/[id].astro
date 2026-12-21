@@ -1,6 +1,12 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { dogs } from '../../data/dogs';
+import {
+  SEX_LABELS,
+  SIZE_LABELS,
+  STATUS_LABELS,
+  dogs,
+  resolveDogPhoto,
+} from '../../data/dogs';
 import { ArrowLeft } from '@lucide/astro';
 import { sitePath } from '../../data/site';
 
@@ -9,9 +15,19 @@ export function getStaticPaths() {
 }
 const { dog } = Astro.props;
 const adopted = dog.status === 'adopted';
+const [mainPhoto, ...extraPhotos] = dog.photos.map(resolveDogPhoto);
+const updatePhotos = (dog.adoptionUpdate?.photos ?? []).map(resolveDogPhoto);
+const hasUpdate =
+  adopted && Boolean(dog.adoptionUpdate?.text || updatePhotos.length > 0);
+const facts = [
+  { label: 'Φύλο', value: SEX_LABELS[dog.sex] },
+  dog.age ? { label: 'Ηλικία', value: dog.age } : null,
+  dog.size ? { label: 'Μέγεθος', value: SIZE_LABELS[dog.size] } : null,
+  dog.breed ? { label: 'Ράτσα', value: dog.breed } : null,
+].filter((item): item is { label: string; value: string } => item !== null);
 ---
 
-<BaseLayout title="Dog name">
+<BaseLayout title={dog.name}>
   <div class="container section">
     <a class="text-link" href={sitePath('dogs/')}>
       <ArrowLeft size={16} stroke-width={1.5} aria-hidden="true" /> Όλοι οι
@@ -19,36 +35,58 @@ const adopted = dog.status === 'adopted';
     </a>
     <div class="profile">
       <div class="gallery">
-        <div class="placeholder main-photo">Main photograph</div>
-        <div class="thumbnails">
-          <div class="placeholder">Photo</div>
-          <div class="placeholder">Photo</div>
-          <div class="placeholder">Photo</div>
-        </div>
+        <img
+          class="main-photo"
+          src={mainPhoto.src}
+          width={mainPhoto.width}
+          height={mainPhoto.height}
+          alt={dog.name}
+          decoding="async"
+        />
+        {extraPhotos.length > 0 && (
+          <div class="thumbnails">
+            {extraPhotos.map((photo, index) => (
+              <img
+                src={photo.src}
+                width={photo.width}
+                height={photo.height}
+                alt={`${dog.name} — φωτογραφία ${index + 2}`}
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </div>
+        )}
       </div>
       <div class="copy">
-        <span class="status">{adopted ? 'Υιοθετήθηκε' : 'Προς υιοθεσία'}</span>
-        <h1>Dog name</h1>
+        <span class="status">{STATUS_LABELS[dog.status]}</span>
+        <h1>{dog.name}</h1>
         <dl>
-          <div>
-            <dt>Φύλο</dt>
-            <dd>Value</dd>
-          </div>
-          <div>
-            <dt>Ηλικία</dt>
-            <dd>Value</dd>
-          </div>
-          <div>
-            <dt>Μέγεθος</dt>
-            <dd>Value</dd>
-          </div>
-          <div>
-            <dt>Ράτσα</dt>
-            <dd>Value</dd>
-          </div>
+          {facts.map((fact) => (
+            <div>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
         </dl>
-        <h2>Description title</h2>
-        <p>Dog description</p>
+        {dog.description && (
+          <>
+            <h2>Περιγραφή</h2>
+            <p>{dog.description}</p>
+          </>
+        )}
+        {dog.temperament && (
+          <>
+            <h2>Χαρακτήρας</h2>
+            <p>{dog.temperament}</p>
+          </>
+        )}
+        {dog.health && (
+          <>
+            <h2>Υγεία</h2>
+            <p>{dog.health}</p>
+          </>
+        )}
         {!adopted && (
           <a class="button" href={sitePath('#contact')}>
             Επικοινωνία για υιοθεσία
@@ -56,18 +94,36 @@ const adopted = dog.status === 'adopted';
         )}
       </div>
     </div>
-    <section class="section additional">
-      <h2>Video</h2>
-      <div class="placeholder video">YouTube video</div>
-    </section>
-    {adopted && (
+    {dog.videos.length > 0 && (
       <section class="section additional">
-        <h2>After adoption</h2>
-        <p>Update description</p>
-        <div class="updates">
-          <div class="placeholder">Update photo</div>
-          <div class="placeholder">Update photo</div>
+        <h2>Βίντεο</h2>
+        <div class="videos">
+          {dog.videos.map((videoId) => (
+            <div class="placeholder video" data-youtube-id={videoId}>
+              YouTube video ({videoId})
+            </div>
+          ))}
         </div>
+      </section>
+    )}
+    {hasUpdate && (
+      <section class="section additional">
+        <h2>Μετά την υιοθεσία</h2>
+        {dog.adoptionUpdate?.text && <p>{dog.adoptionUpdate.text}</p>}
+        {updatePhotos.length > 0 && (
+          <div class="updates">
+            {updatePhotos.map((photo, index) => (
+              <img
+                src={photo.src}
+                width={photo.width}
+                height={photo.height}
+                alt={`${dog.name} — ενημέρωση ${index + 1}`}
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </div>
+        )}
       </section>
     )}
   </div>
@@ -79,18 +135,22 @@ const adopted = dog.status === 'adopted';
     gap: 48px;
     margin-top: 24px;
   }
-  .main-photo {
+  .main-photo,
+  .thumbnails img,
+  .updates img {
+    display: block;
+    width: 100%;
+    height: auto;
     aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    background: var(--placeholder);
   }
   .thumbnails {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin-top: 12px;
-  }
-  .thumbnails .placeholder {
-    aspect-ratio: 4 / 3;
-    min-height: 0;
   }
   .status {
     display: inline-block;
@@ -127,20 +187,20 @@ const adopted = dog.status === 'adopted';
   .additional p {
     margin-block: 8px;
   }
+  .videos {
+    display: grid;
+    gap: 20px;
+    margin-top: 20px;
+  }
   .video {
     max-width: 680px;
     aspect-ratio: 16 / 9;
-    margin-top: 20px;
   }
   .updates {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     margin-top: 20px;
-  }
-  .updates .placeholder {
-    aspect-ratio: 4 / 3;
-    min-height: 0;
   }
   @media (max-width: 899px) {
     .profile {

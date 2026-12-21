@@ -7,9 +7,10 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "check": "astro check",
+    "check": "node scripts/dogs.mjs validate && astro check",
     "build": "npm run check && astro build",
     "preview": "astro preview",
+    "dog": "node scripts/dogs.mjs",
     "photo": "node scripts/photo.mjs",
     "format": "prettier --write ."
   },
