@@ -1,0 +1,30 @@
+---
+import { ArrowUp } from '@lucide/astro';
+---
+
+<button type="button" class="to-top" aria-label="Επιστροφή στην κορυφή" hidden>
+  <ArrowUp size={20} stroke-width={1.5} aria-hidden="true" />
+</button>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('.to-top');
+
+  if (button) {
+    const update = () =>
+      button.toggleAttribute('data-visible', window.scrollY > 400);
+    button.hidden = false;
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    button.addEventListener('click', () => {
+      window.scrollTo({ top: 0 });
+    });
+  }
+</script>
+
+<style>
+  .to-top:not([data-visible]) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+</style>

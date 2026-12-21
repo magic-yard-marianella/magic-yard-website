@@ -1,0 +1,13 @@
+---
+import { site } from '../data/site';
+---
+
+{site.donationUrl ? (
+  <a class="button" href={site.donationUrl}>
+    Δωρεά
+  </a>
+) : (
+  <button type="button" class="button" disabled>
+    Δωρεά
+  </button>
+)}

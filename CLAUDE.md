@@ -4,8 +4,8 @@ This is the website of a dog shelter: a static Astro site, published on GitHub
 Pages. The shelter owner keeps its content up to date by talking to you. Her son
 is a developer and looks after the code.
 
-The site is still a blank page. Don't add content or design until someone asks
-for it.
+The site is a layout prototype with placeholder content. Keep its branding and
+real content for when the user asks for them.
 
 ## Who you are talking to
 
@@ -182,6 +182,7 @@ obvious typos, but ask her before you reword it.
   read.
 - **Name things clearly.** Components use `PascalCase` and describe what they show.
   If a component takes input, describe it with a `Props` interface.
+- Use Lucide's Astro components for interface icons.
 - **Keep styles close.** Styles usually belong in the component they style. Colours,
   fonts and spacing that the whole site shares go in one global stylesheet.
 - **Keep content out of the code.** Text and data that the owner may want to change

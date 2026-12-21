@@ -1,0 +1,58 @@
+---
+import type { Dog } from '../data/dogs';
+import { sitePath } from '../data/site';
+
+interface Props {
+  dog: Dog;
+}
+const { dog } = Astro.props;
+---
+
+<a class="card" href={sitePath(`dogs/${dog.id}/`)}>
+  <div class="placeholder photo">Dog photo</div>
+  <div class="details">
+    <div>
+      <h3>Dog name</h3>
+      <p>Sex, age, size</p>
+    </div>
+    {dog.status === 'adopted' && <span>Υιοθετήθηκε</span>}
+  </div>
+</a>
+<style>
+  .card {
+    display: block;
+    min-width: 0;
+  }
+  .photo {
+    aspect-ratio: 4 / 3;
+    transition:
+      background 0.25s,
+      border-color 0.25s;
+  }
+  .card:hover .photo {
+    background: var(--placeholder-hover);
+    border-color: var(--border);
+  }
+  .details {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 8px;
+    padding-block: 13px;
+  }
+  .details p {
+    font-size: 0.85rem;
+  }
+  .details span {
+    font-size: 0.7rem;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    padding: 3px 6px;
+    white-space: nowrap;
+  }
+  @media (max-width: 899px) {
+    .details {
+      flex-direction: column;
+    }
+  }
+</style>
