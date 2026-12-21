@@ -32,11 +32,11 @@ const hasLinks = Boolean(phoneHref || emailHref);
         <h2 id="contact-dialog-title">Επικοινωνία για {dogName}</h2>
         <button
           type="button"
-          class="dialog-close"
+          class="icon-button dialog-close"
           aria-label="Κλείσιμο"
           data-close-contact
         >
-          <X size={18} stroke-width={1.75} aria-hidden="true" />
+          <X size={20} stroke-width={1.5} aria-hidden="true" />
         </button>
       </div>
       {info.note && <p class="dialog-note">{info.note}</p>}
@@ -70,41 +70,33 @@ const hasLinks = Boolean(phoneHref || emailHref);
   </dialog>
 </div>
 
-<script is:inline>
-  (() => {
-    for (const wrapper of document.querySelectorAll('[data-contact-wrapper]')) {
-      if (wrapper.dataset.ready) continue;
-      wrapper.dataset.ready = '1';
+<script>
+  for (const wrapper of document.querySelectorAll<HTMLElement>(
+    '[data-contact-wrapper]',
+  )) {
+    const dialog = wrapper.querySelector<HTMLDialogElement>(
+      '[data-contact-dialog]',
+    );
+    if (!dialog) continue;
 
-      const dialog = wrapper.querySelector('[data-contact-dialog]');
-      wrapper
-        .querySelector('[data-open-contact]')
-        ?.addEventListener('click', () => dialog.showModal());
-      wrapper
-        .querySelector('[data-close-contact]')
-        ?.addEventListener('click', () => dialog.close());
-      dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) dialog.close();
-      });
-    }
-  })();
+    wrapper
+      .querySelector('[data-open-contact]')
+      ?.addEventListener('click', () => dialog.showModal());
+    wrapper
+      .querySelector('[data-close-contact]')
+      ?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
 </script>
 
 <style>
   .contact-action {
-    margin-top: 8px;
+    margin-top: 24px;
   }
   .contact-dialog {
     width: min(440px, calc(100vw - 32px));
-    padding: 0;
-    border: 1px solid var(--line);
-    background: var(--paper);
-    color: var(--ink);
-  }
-  .contact-dialog::backdrop {
-    background: rgb(0 0 0 / 0.65);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
   }
   .dialog-body {
     padding: 24px;
@@ -120,19 +112,6 @@ const hasLinks = Boolean(phoneHref || emailHref);
   }
   .dialog-close {
     flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    border: 1px solid var(--line);
-    background: none;
-    color: var(--ink);
-    cursor: pointer;
-    transition: border-color 0.2s;
-  }
-  .dialog-close:is(:hover, :focus-visible) {
-    border-color: var(--ink);
   }
   .dialog-note {
     margin-top: 14px;
@@ -153,19 +132,5 @@ const hasLinks = Boolean(phoneHref || emailHref);
   }
   .dialog-links dd {
     margin: 4px 0 0;
-  }
-  @keyframes dialog-in {
-    from {
-      opacity: 0;
-      transform: scale(0.96);
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .contact-dialog[open] {
-      animation: dialog-in 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .contact-dialog[open]::backdrop {
-      animation: appear 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    }
   }
 </style>

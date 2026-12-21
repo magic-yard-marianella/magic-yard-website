@@ -34,19 +34,19 @@ const multiple = photos.length > 1;
       <>
         <button
           type="button"
-          class="nav prev"
+          class="icon-button nav prev"
           aria-label="Προηγούμενη φωτογραφία"
           data-prev
         >
-          <ChevronLeft size={20} stroke-width={1.75} aria-hidden="true" />
+          <ChevronLeft size={20} stroke-width={1.5} aria-hidden="true" />
         </button>
         <button
           type="button"
-          class="nav next"
+          class="icon-button nav next"
           aria-label="Επόμενη φωτογραφία"
           data-next
         >
-          <ChevronRight size={20} stroke-width={1.75} aria-hidden="true" />
+          <ChevronRight size={20} stroke-width={1.5} aria-hidden="true" />
         </button>
         <span class="counter" aria-live="polite" data-counter>
           1 / {photos.length}
@@ -87,20 +87,20 @@ const multiple = photos.length > 1;
     <div class="lightbox-frame">
       <button
         type="button"
-        class="lightbox-close"
+        class="icon-button lightbox-close"
         aria-label="Κλείσιμο"
         data-close
       >
-        <X size={20} stroke-width={1.75} aria-hidden="true" />
+        <X size={20} stroke-width={1.5} aria-hidden="true" />
       </button>
       {multiple && (
         <button
           type="button"
-          class="nav prev"
+          class="icon-button nav prev"
           aria-label="Προηγούμενη φωτογραφία"
           data-lightbox-prev
         >
-          <ChevronLeft size={22} stroke-width={1.75} aria-hidden="true" />
+          <ChevronLeft size={20} stroke-width={1.5} aria-hidden="true" />
         </button>
       )}
       <img
@@ -113,15 +113,15 @@ const multiple = photos.length > 1;
       {multiple && (
         <button
           type="button"
-          class="nav next"
+          class="icon-button nav next"
           aria-label="Επόμενη φωτογραφία"
           data-lightbox-next
         >
-          <ChevronRight size={22} stroke-width={1.75} aria-hidden="true" />
+          <ChevronRight size={20} stroke-width={1.5} aria-hidden="true" />
         </button>
       )}
       {multiple && (
-        <span class="lightbox-counter" data-lightbox-counter>
+        <span class="counter" aria-live="polite" data-lightbox-counter>
           1 / {photos.length}
         </span>
       )}
@@ -129,111 +129,119 @@ const multiple = photos.length > 1;
   </dialog>
 </div>
 
-<script is:inline>
-  (() => {
-    for (const root of document.querySelectorAll('[data-gallery]')) {
-      if (root.dataset.ready) continue;
-      root.dataset.ready = '1';
+<script>
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-      const mainImg = root.querySelector('[data-main-photo]');
-      const thumbs = [...root.querySelectorAll('[data-thumb]')];
-      const counter = root.querySelector('[data-counter]');
-      const dialog = root.querySelector('[data-lightbox]');
-      const dialogImg = root.querySelector('[data-lightbox-img]');
-      const dialogCounter = root.querySelector('[data-lightbox-counter]');
+  for (const root of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+    const mainImg = root.querySelector<HTMLImageElement>('[data-main-photo]');
+    const dialog = root.querySelector<HTMLDialogElement>('[data-lightbox]');
+    const dialogImg = root.querySelector<HTMLImageElement>(
+      '[data-lightbox-img]',
+    );
+    if (!mainImg || !dialog || !dialogImg) continue;
 
-      const items = thumbs.length
-        ? thumbs.map((btn) => ({
-            src: btn.dataset.src,
-            width: btn.dataset.width,
-            height: btn.dataset.height,
-            alt: btn.dataset.alt,
-          }))
-        : [
-            {
-              src: mainImg.src,
-              width: mainImg.width,
-              height: mainImg.height,
-              alt: mainImg.alt,
-            },
-          ];
+    const thumbs = [
+      ...root.querySelectorAll<HTMLButtonElement>('[data-thumb]'),
+    ];
+    const counter = root.querySelector<HTMLElement>('[data-counter]');
+    const dialogCounter = root.querySelector<HTMLElement>(
+      '[data-lightbox-counter]',
+    );
 
-      let current = 0;
+    const items = thumbs.length
+      ? thumbs.map((btn) => ({
+          src: btn.dataset.src ?? '',
+          width: Number(btn.dataset.width),
+          height: Number(btn.dataset.height),
+          alt: btn.dataset.alt ?? '',
+        }))
+      : [
+          {
+            src: mainImg.src,
+            width: mainImg.width,
+            height: mainImg.height,
+            alt: mainImg.alt,
+          },
+        ];
 
-      function applyPhoto(img, item) {
-        img.src = item.src;
-        img.width = Number(item.width);
-        img.height = Number(item.height);
-        img.alt = item.alt;
-      }
+    let current = 0;
 
-      function show(index, scrollThumb) {
-        current = (index + items.length) % items.length;
-        const item = items[current];
-        applyPhoto(mainImg, item);
-        applyPhoto(dialogImg, item);
+    function applyPhoto(
+      img: HTMLImageElement,
+      item: (typeof items)[number],
+    ): void {
+      img.src = item.src;
+      img.width = item.width;
+      img.height = item.height;
+      img.alt = item.alt;
+    }
 
-        const label = `${current + 1} / ${items.length}`;
-        if (counter) counter.textContent = label;
-        if (dialogCounter) dialogCounter.textContent = label;
+    function show(index: number, scrollThumb: boolean): void {
+      current = (index + items.length) % items.length;
+      const item = items[current];
+      applyPhoto(mainImg!, item);
+      applyPhoto(dialogImg!, item);
 
-        thumbs.forEach((btn, i) => {
-          const active = i === current;
-          btn.setAttribute('aria-current', String(active));
-          if (active && scrollThumb) {
-            btn.scrollIntoView({
-              behavior: 'smooth',
-              inline: 'nearest',
-              block: 'nearest',
-            });
-          }
-        });
-      }
+      const label = `${current + 1} / ${items.length}`;
+      if (counter) counter.textContent = label;
+      if (dialogCounter) dialogCounter.textContent = label;
 
-      thumbs.forEach((btn, index) => {
-        btn.addEventListener('click', () => show(index, true));
-      });
-
-      root
-        .querySelector('[data-prev]')
-        ?.addEventListener('click', () => show(current - 1, true));
-      root
-        .querySelector('[data-next]')
-        ?.addEventListener('click', () => show(current + 1, true));
-      root
-        .querySelector('[data-lightbox-prev]')
-        ?.addEventListener('click', () => show(current - 1, true));
-      root
-        .querySelector('[data-lightbox-next]')
-        ?.addEventListener('click', () => show(current + 1, true));
-
-      root
-        .querySelector('[data-open-lightbox]')
-        ?.addEventListener('click', () => {
-          applyPhoto(dialogImg, items[current]);
-          dialog.showModal();
-        });
-
-      root
-        .querySelector('[data-close]')
-        ?.addEventListener('click', () => dialog.close());
-
-      dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) dialog.close();
-      });
-
-      dialog.addEventListener('keydown', (event) => {
-        if (items.length < 2) return;
-        if (event.key === 'ArrowRight') {
-          event.preventDefault();
-          show(current + 1, true);
-        } else if (event.key === 'ArrowLeft') {
-          event.preventDefault();
-          show(current - 1, true);
+      thumbs.forEach((btn, i) => {
+        const active = i === current;
+        btn.setAttribute('aria-current', String(active));
+        if (active && scrollThumb) {
+          btn.scrollIntoView({
+            behavior: reducedMotion.matches ? 'auto' : 'smooth',
+            inline: 'nearest',
+            block: 'nearest',
+          });
         }
       });
     }
-  })();
+
+    thumbs.forEach((btn, index) => {
+      btn.addEventListener('click', () => show(index, true));
+    });
+
+    root
+      .querySelector('[data-prev]')
+      ?.addEventListener('click', () => show(current - 1, true));
+    root
+      .querySelector('[data-next]')
+      ?.addEventListener('click', () => show(current + 1, true));
+    root
+      .querySelector('[data-lightbox-prev]')
+      ?.addEventListener('click', () => show(current - 1, true));
+    root
+      .querySelector('[data-lightbox-next]')
+      ?.addEventListener('click', () => show(current + 1, true));
+
+    root
+      .querySelector('[data-open-lightbox]')
+      ?.addEventListener('click', () => {
+        applyPhoto(dialogImg, items[current]);
+        dialog.showModal();
+      });
+
+    root
+      .querySelector('[data-close]')
+      ?.addEventListener('click', () => dialog.close());
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+
+    dialog.addEventListener('keydown', (event) => {
+      if (items.length < 2) return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        show(current + 1, true);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        show(current - 1, true);
+      }
+    });
+  }
 </script>
 
 <style>
@@ -264,27 +272,15 @@ const multiple = photos.length > 1;
     object-fit: cover;
     transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   }
-  .stage-trigger:hover .main-photo {
-    transform: scale(1.02);
+  @media (prefers-reduced-motion: no-preference) {
+    .stage-trigger:hover .main-photo {
+      transform: scale(1.02);
+    }
   }
   .nav {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 1px solid var(--ink);
-    background: var(--paper);
-    color: var(--ink);
-    cursor: pointer;
-    opacity: 0.72;
-    transition: opacity 0.2s;
-  }
-  .nav:is(:hover, :focus-visible) {
-    opacity: 1;
   }
   .prev {
     left: 12px;
@@ -297,7 +293,7 @@ const multiple = photos.length > 1;
     right: 12px;
     bottom: 12px;
     padding: 2px 8px;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     background: var(--paper);
     color: var(--ink);
     border: 1px solid var(--line);
@@ -331,6 +327,9 @@ const multiple = photos.length > 1;
   .thumb:is(:hover, :focus-visible) {
     opacity: 1;
   }
+  .thumb:focus-visible {
+    outline-offset: -2px;
+  }
   .thumb[aria-current='true'] {
     opacity: 1;
     border-color: var(--ink);
@@ -345,16 +344,7 @@ const multiple = photos.length > 1;
   .lightbox {
     max-width: min(92vw, 1100px);
     max-height: 90svh;
-    padding: 0;
-    border: 1px solid var(--line);
-    background: var(--paper);
-    color: var(--ink);
     overflow: visible;
-  }
-  .lightbox::backdrop {
-    background: rgb(0 0 0 / 0.65);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
   }
   .lightbox-frame {
     position: relative;
@@ -374,38 +364,5 @@ const multiple = photos.length > 1;
     top: 12px;
     right: 12px;
     z-index: 2;
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 1px solid var(--ink);
-    background: var(--paper);
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .lightbox-counter {
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
-    padding: 2px 8px;
-    font-size: 0.8rem;
-    background: var(--paper);
-    color: var(--ink);
-    border: 1px solid var(--line);
-  }
-  @keyframes lightbox-in {
-    from {
-      opacity: 0;
-      transform: scale(0.96);
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .lightbox[open] {
-      animation: lightbox-in 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .lightbox[open]::backdrop {
-      animation: appear 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-    }
   }
 </style>

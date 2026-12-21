@@ -42,7 +42,7 @@ const summary = formatDogSummary(dog);
       opacity 0.25s,
       border-color 0.25s;
   }
-  .card:hover .photo {
+  .card:is(:hover, :focus-visible) .photo {
     opacity: 0.88;
     border-color: var(--border);
   }
