@@ -22,8 +22,12 @@ HEIF, WebP, GIF, TIFF, AVIF and BMP. For animated images it uses the first frame
 ## Publishing
 
 Push a branch to publish it. GitHub merges it with `main`, runs the build and,
-if that passes, publishes the result and deletes the branch. If it fails, `main`
-stays as it was.
+if that passes, updates `main` and deletes the branch. Pages is published only
+when the site has changed since its last successful deployment. Documentation
+and maintenance scripts alone don't trigger a new deployment. If the build
+fails, `main` stays as it was.
+
+Run the Publish workflow on `main` with the `force` input to redeploy manually.
 
 GitHub doesn't let the workflow merge changes to `.github/workflows/`. Once the
 branch has passed its checks, run `git push origin HEAD:main` and delete it.

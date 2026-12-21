@@ -1,4 +1,4 @@
-# Push to any branch -> check -> merge into main -> deploy.
+# Push to any branch -> check -> merge into main -> deploy if needed.
 # A push made with GITHUB_TOKEN doesn't start workflows, but workflow_dispatch does.
 # The deploy therefore always runs from main, as the github-pages environment requires.
 name: Publish
@@ -7,8 +7,18 @@ on:
   push:
     branches: ['**', '!publish/**'] # scripts/publish.sh uses publish/** for temporary branches
   workflow_dispatch:
+    inputs:
+      force:
+        description: Publish even if the site has not changed
+        type: boolean
+        default: false
 
 permissions: {}
+
+# Keep the deployment decision and deployment together when several runs queue.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   NODE_VERSION: 24
@@ -22,8 +32,6 @@ jobs:
       contents: write
       statuses: write
       actions: write
-    concurrency:
-      group: merge-${{ github.ref }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,25 +46,40 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/publish.sh
 
-  deploy:
+  plan:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      needed: ${{ steps.plan.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_DEPLOY: ${{ inputs.force }}
+        run: bash scripts/needs-deploy.sh
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       pages: write
       id-token: write
-    # Every deploy builds the current main, so a newer one can safely replace one that is waiting.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:

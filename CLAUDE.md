@@ -134,7 +134,7 @@ conversation ends.
 
 After you push, tell her that it takes a minute or two and that you will let her
 know. Then follow it on GitHub. A `push` run checks the changes, and then a
-`workflow_dispatch` run publishes them, so wait for both:
+`workflow_dispatch` run publishes them if the site has changed. Wait for both:
 
 ```bash
 gh api "repos/{owner}/{repo}/actions/runs?per_page=4" --jq '.workflow_runs[] | [.event, .head_branch, .status, .conclusion, .created_at]'
@@ -193,12 +193,14 @@ obvious typos, but ask her before you reword it.
 
 ## Publishing
 
-Commit as you work, and push only when the user asks you to. Every push publishes
-the site, so let finished changes gather and push them together.
+Commit as you work, and push only when the user asks you to. Let finished changes
+gather and push them together.
 
 When you push a branch, whatever its name, GitHub checks it, merges it into
-`main`, publishes it and deletes the branch. There is no need for a pull request,
-and `main` doesn't accept unchecked commits.
+`main`, deletes the branch and publishes the site if it has changed since its
+last successful deployment. Documentation and maintenance scripts alone do
+not need a new deployment. There is no need for a pull request, and `main`
+doesn't accept unchecked commits.
 
 - Run `npm run format` and `npm run build` before you push.
 - If the push is rejected because something changed in the meantime, pull `main`
