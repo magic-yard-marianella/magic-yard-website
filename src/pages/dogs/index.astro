@@ -72,6 +72,7 @@ import { availableDogs, adoptedDogs } from '../../data/dogs';
   </section>
 </BaseLayout>
 
+<!-- Inline so the saved or hashed tab activates before first paint without flashing. -->
 <script is:inline>
   (() => {
     const tabs = [...document.querySelectorAll('[data-tab]')];
@@ -127,7 +128,8 @@ import { availableDogs, adoptedDogs } from '../../data/dogs';
         selectTab(hash, false);
         return;
       }
-      selectTab(readSavedTab() === 'adopted' ? 'adopted' : 'available', false);
+      const saved = readSavedTab() === 'adopted' ? 'adopted' : 'available';
+      selectTab(saved, saved === 'adopted');
     }
 
     for (const tab of tabs) {

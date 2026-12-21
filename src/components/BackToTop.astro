@@ -15,8 +15,11 @@ import { ArrowUp } from '@lucide/astro';
     button.hidden = false;
     update();
     window.addEventListener('scroll', update, { passive: true });
-    button.addEventListener('click', () => {
+    button.addEventListener('click', (event) => {
       window.scrollTo({ top: 0 });
+      if (event.detail === 0) {
+        document.getElementById('main')?.focus({ preventScroll: true });
+      }
     });
   }
 </script>

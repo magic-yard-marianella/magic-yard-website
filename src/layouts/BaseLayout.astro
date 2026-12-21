@@ -10,7 +10,9 @@ interface Props {
 }
 
 const { title } = Astro.props;
-const onDogs = Astro.url.pathname.startsWith(sitePath('dogs/'));
+const dogsPath = sitePath('dogs/');
+const onDogsIndex = Astro.url.pathname === dogsPath;
+const onDogs = Astro.url.pathname.startsWith(dogsPath);
 ---
 
 <!doctype html>
@@ -39,15 +41,20 @@ const onDogs = Astro.url.pathname.startsWith(sitePath('dogs/'));
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main">
+      Μετάβαση στο περιεχόμενο
+    </a>
     <header>
       <div class="container header-content">
-        <a class="brand" href={sitePath()} aria-label="Αρχική">
+        <a class="brand" href={sitePath()}>
           Logo / name
         </a>
         <nav aria-label="Κύρια πλοήγηση">
           <a
-            href={sitePath('dogs/')}
-            aria-current={onDogs ? 'location' : undefined}
+            href={dogsPath}
+            aria-current={
+              onDogsIndex ? 'page' : onDogs ? 'location' : undefined
+            }
           >
             Σκύλοι
           </a>
@@ -56,7 +63,7 @@ const onDogs = Astro.url.pathname.startsWith(sitePath('dogs/'));
         </nav>
       </div>
     </header>
-    <main>
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <footer>
@@ -71,6 +78,22 @@ const onDogs = Astro.url.pathname.startsWith(sitePath('dogs/'));
   </body>
 </html>
 <style>
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    z-index: 30;
+    padding: 8px 14px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--ink);
+  }
+  .skip-link:focus {
+    left: 16px;
+  }
+  main:focus {
+    outline: none;
+  }
   header {
     border-bottom: 1px solid var(--line);
   }
@@ -124,7 +147,6 @@ const onDogs = Astro.url.pathname.startsWith(sitePath('dogs/'));
     }
     nav :global(.button) {
       padding: 6px 12px;
-      min-height: 36px;
     }
     .footer-content {
       flex-direction: column;

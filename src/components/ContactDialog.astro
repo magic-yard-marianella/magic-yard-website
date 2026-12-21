@@ -1,7 +1,7 @@
 ---
 import { X } from '@lucide/astro';
 import type { Dog } from '../data/dogs';
-import { site } from '../data/site';
+import { mailtoHref, site, telHref } from '../data/site';
 
 interface Props {
   dogName: string;
@@ -10,11 +10,13 @@ interface Props {
 
 const { dogName, contact } = Astro.props;
 const info = contact ?? site.contact;
-const phoneHref = info.phone ? `tel:${info.phone.replace(/\s+/g, '')}` : '';
+const phoneHref = info.phone ? telHref(info.phone) : '';
 const emailHref = info.email
-  ? `mailto:${info.email}?subject=${encodeURIComponent(`Ενδιαφέρον υιοθεσίας: ${dogName}`)}`
+  ? mailtoHref(info.email, `Ενδιαφέρον υιοθεσίας: ${dogName}`)
   : '';
 const hasLinks = Boolean(phoneHref || emailHref);
+const showPlaceholder = !hasLinks && !contact;
+const titleId = `contact-dialog-${crypto.randomUUID().slice(0, 8)}`;
 ---
 
 <div class="contact-action" data-contact-wrapper>
@@ -22,14 +24,10 @@ const hasLinks = Boolean(phoneHref || emailHref);
     Επικοινωνία για υιοθεσία
   </button>
 
-  <dialog
-    class="contact-dialog"
-    aria-labelledby="contact-dialog-title"
-    data-contact-dialog
-  >
+  <dialog class="contact-dialog" aria-labelledby={titleId} data-contact-dialog>
     <div class="dialog-body">
       <div class="dialog-header">
-        <h2 id="contact-dialog-title">Επικοινωνία για {dogName}</h2>
+        <h2 id={titleId}>Επικοινωνία για {dogName}</h2>
         <button
           type="button"
           class="icon-button dialog-close"
@@ -64,7 +62,7 @@ const hasLinks = Boolean(phoneHref || emailHref);
           )}
         </dl>
       ) : (
-        <p class="dialog-placeholder">Contact links</p>
+        showPlaceholder && <p class="dialog-placeholder">Contact links</p>
       )}
     </div>
   </dialog>
@@ -115,6 +113,7 @@ const hasLinks = Boolean(phoneHref || emailHref);
   }
   .dialog-note {
     margin-top: 14px;
+    white-space: pre-line;
   }
   .dialog-placeholder {
     margin-top: 12px;
